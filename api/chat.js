@@ -162,12 +162,25 @@ function selectContext(messages) {
   return [...INDEX.filter((c) => c.always), ...chosen].map((c) => `## ${c.title}\n${c.text}`).join('\n\n');
 }
 
+// Same rule as src/lib/experience.ts: whole months completed since the start date, counted on
+// today's date in India (the server itself runs in UTC).
 function experienceText(now = new Date()) {
-  const start = new Date(CAREER_START);
-  const months = Math.max(0, (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth()));
-  if (months < 12) return `about ${Math.max(1, months)} month${months === 1 ? '' : 's'} of professional experience`;
+  const [sy, sm, sd] = CAREER_START.split('-').map(Number);
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: 'numeric', day: 'numeric' })
+      .formatToParts(now)
+      .map((p) => [p.type, Number(p.value)])
+  );
+  let months = (parts.year - sy) * 12 + (parts.month - sm);
+  const lastDayOfMonth = new Date(Date.UTC(parts.year, parts.month, 0)).getUTCDate();
+  if (parts.day < Math.min(sd, lastDayOfMonth)) months -= 1;
+  months = Math.max(0, months);
+
+  if (months < 1) return 'less than a month of professional experience';
+  if (months < 12) return `${months} month${months === 1 ? '' : 's'} of professional experience`;
   const years = Math.floor(months / 12);
-  return `${years}+ year${years === 1 ? '' : 's'} of professional experience`;
+  const rest = months % 12;
+  return `${years} year${years === 1 ? '' : 's'}${rest ? ` and ${rest} month${rest === 1 ? '' : 's'}` : ''} of professional experience`;
 }
 
 function systemPrompt(context) {

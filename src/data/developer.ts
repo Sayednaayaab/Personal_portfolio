@@ -246,6 +246,8 @@ export interface Project {
   featured: boolean;
   /** Built as part of company work; shown with a "Company Project" badge instead of links */
   professional?: boolean;
+  /** Built independently for a client; shown with a "Freelance Project" badge */
+  freelance?: boolean;
   challenges?: string[];
   highlights?: string[];
   /** Main building blocks in order, shown as a system overview in the project details panel */
@@ -388,16 +390,16 @@ export const projects: Project[] = [
     id: "mm-rentals",
     title: "MM Rentals — Real Estate & Rental Portal",
     category: "Real Estate",
-    description: "Real estate and rental platform for an external client, listing land for sale and shops, houses and apartments for lease or rent. Ads posted from an admin portal appear on the main portal.",
-    longDescription: "Built a real estate and rental platform for an external client. The main portal lists land for sale and shops, houses and apartments available for lease or rent. Listings are managed by the client through a separate admin portal: when an admin posts a property, the ad is created automatically on the main portal. Built with React and Supabase.",
+    description: "Freelance real estate and rental platform for a client, listing land for sale and shops, houses and apartments for lease or rent. Ads posted from an admin portal appear on the main portal.",
+    longDescription: "Built a real estate and rental platform as a freelance project for a client. The main portal lists land for sale and shops, houses and apartments available for lease or rent. Listings are managed by the client through a separate admin portal: when an admin posts a property, the ad is created automatically on the main portal. Built with React and Supabase.",
     image: "https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=1200&q=85",
     techStack: ["React", "Supabase"],
     liveUrl: "https://mmrentals.vercel.app/",
     featured: true,
-    professional: true,
+    freelance: true,
     architecture: ["Admin portal", "Supabase backend", "Main portal (React)", "Property ads"],
     highlights: [
-      "Built for an external real estate and rental client",
+      "Freelance project for a real estate and rental client",
       "Listings for land for sale, shops, houses and apartments for lease or rent",
       "Admin portal for posting and managing properties",
       "Ads posted by the admin are created on the main portal",
@@ -407,15 +409,15 @@ export const projects: Project[] = [
     id: "gym-management-app",
     title: "Gym Management App",
     category: "Mobile App",
-    description: "React Native app for an external gym client to register members, manage memberships, track expiries and renew or reassign plans, with each member's personal details stored securely in Firebase.",
-    longDescription: "Built a gym management mobile app for an external client with React Native and Firebase. Staff register new members with their personal details and assign a membership plan. The app tracks each membership's expiry, flags members whose plans are about to run out, and lets staff renew the same plan or reassign a different one, keeping the member's full history. Member data lives in Firebase, so it stays in sync across the gym's devices.",
+    description: "Freelance React Native app for a gym client to register members, manage memberships, track expiries and renew or reassign plans, with each member's personal details stored securely in Firebase.",
+    longDescription: "Built a gym management mobile app as a freelance project for a gym client, with React Native and Firebase. Staff register new members with their personal details and assign a membership plan. The app tracks each membership's expiry, flags members whose plans are about to run out, and lets staff renew the same plan or reassign a different one, keeping the member's full history. Member data lives in Firebase, so it stays in sync across the gym's devices.",
     image: "/images/projects/gym-management.webp",
     techStack: ["React Native", "Firebase"],
     featured: true,
-    professional: true,
+    freelance: true,
     architecture: ["React Native app", "Firebase Auth", "Firestore (members & plans)", "Expiry tracking", "Renew / reassign"],
     highlights: [
-      "Built for an external gym client",
+      "Freelance project for a gym client",
       "Member registration with personal details",
       "Membership plans with expiry tracking",
       "Renew a plan or reassign a new one on expiry",

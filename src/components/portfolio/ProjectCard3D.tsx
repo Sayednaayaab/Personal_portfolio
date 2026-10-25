@@ -1,6 +1,6 @@
 import React, { forwardRef, useRef } from 'react';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import { Building2, ExternalLink, Github, Lock, Sparkles } from 'lucide-react';
+import { Building2, ExternalLink, Github, Handshake, Lock, Sparkles } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { Project } from '@/data/developer';
@@ -9,11 +9,13 @@ interface ProjectCardProps {
   project: Project;
   index: number;
   onOpen?: (project: Project) => void;
+  /** Animate position changes when the grid reflows. Off inside the moving mobile row. */
+  layoutAnimation?: boolean;
 }
 
 // forwardRef: AnimatePresence mode="popLayout" needs a ref to measure cards as they leave
 export const ProjectCard3D = forwardRef<HTMLDivElement, ProjectCardProps>(function ProjectCard3D(
-  { project, index, onOpen },
+  { project, index, onOpen, layoutAnimation = true },
   ref
 ) {
   const cardRef = useRef<HTMLDivElement>(null);
@@ -68,7 +70,7 @@ export const ProjectCard3D = forwardRef<HTMLDivElement, ProjectCardProps>(functi
   return (
     <motion.div
       ref={ref}
-      layout
+      layout={layoutAnimation}
       initial={{ opacity: 0, y: 30 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.95 }}
@@ -187,8 +189,8 @@ export const ProjectCard3D = forwardRef<HTMLDivElement, ProjectCardProps>(functi
               {!project.liveUrl && !project.githubUrl && (
                 <div className="flex-1 h-9 flex items-center justify-between gap-2 rounded-lg border border-primary/25 bg-primary/5 px-3 text-xs font-semibold text-primary">
                   <span className="flex items-center gap-1.5">
-                    <Building2 className="size-3.5" />
-                    {project.professional ? 'Company Project' : 'Private Project'}
+                    {project.freelance ? <Handshake className="size-3.5" /> : <Building2 className="size-3.5" />}
+                    {project.professional ? 'Company Project' : project.freelance ? 'Freelance Project' : 'Private Project'}
                   </span>
                   <span className="flex items-center gap-1 font-mono text-[10px] font-normal text-muted-foreground">
                     <Lock className="size-3" />

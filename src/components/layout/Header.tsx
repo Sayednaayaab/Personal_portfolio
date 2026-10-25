@@ -1,13 +1,14 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, Briefcase, Search } from 'lucide-react';
+import { Briefcase, Search } from 'lucide-react';
 import { OPEN_COMMAND_MENU } from './CommandMenu';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { motion, useScroll, useSpring } from 'framer-motion';
 import { useScrollPosition } from '@/hooks/useScrollPosition';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { MobileMenu, MenuToggle } from './MobileMenu';
 import { cn } from '@/lib/utils';
 import { scrollToTarget } from '@/lib/smoothScroll';
+import { NeonLogoText } from './NeonLogoText';
 
 const navLinks = [
   { name: 'Home', id: 'home' },
@@ -79,9 +80,19 @@ export function Header() {
     };
   }, [location.pathname]);
 
-  const handleNavClick = (id: string) => {
-    setMobileMenuOpen(false);
+  const closeMobileMenu = useCallback(() => setMobileMenuOpen(false), []);
 
+  const handleNavClick = (id: string) => {
+    // From the mobile menu: let it close (and release the scroll lock) before scrolling
+    if (mobileMenuOpen) {
+      setMobileMenuOpen(false);
+      setTimeout(() => goTo(id), 90);
+      return;
+    }
+    goTo(id);
+  };
+
+  const goTo = (id: string) => {
     if (location.pathname !== '/') {
       navigate('/');
       setTimeout(() => {
@@ -120,7 +131,9 @@ export function Header() {
         animate={{ y: 0 }}
         transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
         className={cn(
-          'fixed top-0 left-0 right-0 z-50 border-b transition-[background-color,border-color,box-shadow] duration-500',
+          'fixed top-0 left-0 right-0 border-b',
+          mobileMenuOpen ? 'z-[70]' : 'z-50',
+          'transition-[background-color,border-color,box-shadow] duration-500',
           isScrolled
             ? 'bg-background/75 backdrop-blur-xl border-white/[0.06] shadow-[0_8px_30px_-12px_rgba(0,0,0,0.6)]'
             : 'bg-transparent border-transparent'
@@ -132,15 +145,13 @@ export function Header() {
             <Link
               to="/"
               onClick={() => scrollToId('home')}
-              className="inline-flex items-center gap-2.5 text-xl font-bold gradient-text h-full group"
+              className="inline-flex items-center gap-2.5 text-xl font-bold h-full group"
             >
               <div className="p-1.5 rounded-lg bg-primary/10 text-primary group-hover:scale-105 transition-transform">
                 <Briefcase className="size-5" />
               </div>
-              {/* Neon tube light: flickers on after the splash, then glows with the odd flicker */}
-              <span className="neon-tube font-bold tracking-tight" data-text="Sayed.dev">
-                Sayed.dev
-              </span>
+              {/* Neon tube light with two lights that meet in the middle */}
+              <NeonLogoText text="Sayed.dev" />
             </Link>
 
             {/* Desktop Navigation */}
@@ -189,42 +200,25 @@ export function Header() {
               </Button>
             </div>
 
-            {/* Mobile Menu */}
+            {/* Mobile menu toggle (the menu itself renders outside the header, below it) */}
             <div className="md:hidden flex items-center gap-2">
-              <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-                <SheetTrigger asChild>
-                  <Button variant="ghost" size="icon" aria-label="Open menu" className="rounded-full border border-white/[0.08] bg-white/[0.03]">
-                    <Menu className="size-5" />
-                  </Button>
-                </SheetTrigger>
-                <SheetContent side="right" className="w-full sm:w-80 backdrop-blur-xl bg-background/95">
-                  <nav className="flex flex-col gap-5 mt-10">
-                    {navLinks.map((link) => (
-                      <button
-                        key={link.id}
-                        onClick={() => handleNavClick(link.id)}
-                        className={cn(
-                          'text-xl font-medium text-left py-2 px-3 rounded-lg transition-colors cursor-pointer',
-                          activeSection === link.id
-                            ? 'bg-primary/15 text-white font-semibold ring-1 ring-inset ring-primary/30'
-                            : 'text-muted-foreground hover:text-foreground'
-                        )}
-                      >
-                        {link.name}
-                      </button>
-                    ))}
-                    <div className="pt-4 border-t border-border">
-                      <Button onClick={() => handleNavClick('contact')} className="w-full text-white font-semibold">
-                        Hire Me
-                      </Button>
-                    </div>
-                  </nav>
-                </SheetContent>
-              </Sheet>
+              <MenuToggle open={mobileMenuOpen} onClick={() => setMobileMenuOpen((v) => !v)} />
             </div>
           </div>
         </div>
       </motion.header>
+
+      <MobileMenu
+        open={mobileMenuOpen}
+        links={navLinks}
+        activeSection={activeSection}
+        onClose={closeMobileMenu}
+        onNavigate={handleNavClick}
+        onSearch={() => {
+          setMobileMenuOpen(false);
+          setTimeout(() => window.dispatchEvent(new Event(OPEN_COMMAND_MENU)), 220);
+        }}
+      />
     </>
   );
 }

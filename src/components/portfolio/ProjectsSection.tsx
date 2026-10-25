@@ -1,22 +1,25 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion, useInView, AnimatePresence } from 'framer-motion';
 import { projects, type Project } from '@/data/developer';
-import { ProjectCard3D } from './ProjectCard3D';
+import { ProjectCarousel } from './ProjectCarousel';
 import { ProjectDetailsDialog } from './ProjectDetailsDialog';
 import { OPEN_PROJECT_EVENT } from '@/lib/events';
+import { PROJECT_GROUPS, projectGroup, type ProjectGroup } from '@/lib/projectGroups';
 import { cn } from '@/lib/utils';
 
-const categories = ['All', ...Array.from(new Set(projects.map((p) => p.category)))];
-
 export function ProjectsSection() {
-  const [activeCategory, setActiveCategory] = useState('All');
+  const [activeGroup, setActiveGroup] = useState<ProjectGroup>('company');
+  const [focusId, setFocusId] = useState<string | null>(null);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
 
-  // The command menu can open a project's details directly
+  // The command menu can open a project directly: switch to its tab, bring it to the front, open details
   useEffect(() => {
     const onOpenProject = (e: Event) => {
       const project = projects.find((p) => p.id === (e as CustomEvent<string>).detail);
-      if (project) setTimeout(() => setSelectedProject(project), 450);
+      if (!project) return;
+      setActiveGroup(projectGroup(project));
+      setFocusId(project.id);
+      setTimeout(() => setSelectedProject(project), 450);
     };
     window.addEventListener(OPEN_PROJECT_EVENT, onOpenProject);
     return () => window.removeEventListener(OPEN_PROJECT_EVENT, onOpenProject);
@@ -24,13 +27,16 @@ export function ProjectsSection() {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: '-80px' });
 
-  const filteredProjects =
-    activeCategory === 'All'
-      ? projects
-      : projects.filter((p) => p.category === activeCategory);
+  const groupProjects = projects.filter((p) => projectGroup(p) === activeGroup);
+
+  const selectGroup = (group: ProjectGroup) => {
+    if (group === activeGroup) return;
+    setFocusId(null); // a new tab always starts from its first project
+    setActiveGroup(group);
+  };
 
   return (
-    <section id="projects" className="section-padding relative" ref={ref}>
+    <section id="projects" className="section-padding relative overflow-hidden" ref={ref}>
       <div className="container-custom">
         {/* Section Heading */}
         <motion.div
@@ -50,48 +56,63 @@ export function ProjectsSection() {
           </p>
         </motion.div>
 
-        {/* Filter Tabs with Shared Layout Pill */}
+        {/* Company / College / Freelance tabs with a sliding active pill */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={isInView ? { opacity: 1, y: 0 } : {}}
           transition={{ duration: 0.6, delay: 0.15 }}
-          className="flex flex-wrap justify-center gap-2 mb-12 p-1.5 rounded-full bg-secondary/55 border border-border/40 max-w-fit mx-auto"
+          role="tablist"
+          aria-label="Project categories"
+          className="mx-auto mb-10 flex max-w-full gap-1 overflow-x-auto rounded-full border border-white/[0.08] bg-white/[0.03] p-1.5 md:mb-14 md:max-w-fit [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          {categories.map((cat) => {
-            const isActive = activeCategory === cat;
+          {PROJECT_GROUPS.map(({ id, label }) => {
+            const isActive = activeGroup === id;
+            const count = projects.filter((p) => projectGroup(p) === id).length;
             return (
               <button
-                key={cat}
-                onClick={() => setActiveCategory(cat)}
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => selectGroup(id)}
                 className={cn(
-                  'relative px-5 py-2 text-sm font-medium rounded-full transition-colors cursor-pointer',
-                  isActive ? 'text-primary-foreground font-semibold' : 'text-muted-foreground hover:text-foreground'
+                  'relative flex flex-1 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-xs font-medium transition-colors cursor-pointer sm:px-5 sm:text-sm md:flex-none',
+                  isActive ? 'text-white font-semibold' : 'text-muted-foreground hover:text-foreground'
                 )}
               >
                 {isActive && (
                   <motion.div
-                    layoutId="activeCategoryPill"
-                    className="absolute inset-0 bg-primary rounded-full -z-10 shadow-[0_0_15px_rgba(59,130,246,0.35)]"
-                    transition={{ type: 'spring', stiffness: 350, damping: 28 }}
+                    layoutId="activeProjectGroup"
+                    className="absolute inset-0 rounded-full bg-gradient-to-b from-primary/90 to-primary/70 ring-1 ring-inset ring-white/15 shadow-[0_0_18px_rgba(59,130,246,0.35)]"
+                    transition={{ type: 'spring', stiffness: 380, damping: 32 }}
                   />
                 )}
-                <span className="relative z-10">{cat}</span>
+                <span className="relative">{label}</span>
+                <span
+                  className={cn(
+                    'relative rounded-full px-1.5 py-px font-mono text-[10px] tabular-nums',
+                    isActive ? 'bg-white/20 text-white' : 'bg-white/[0.06] text-muted-foreground'
+                  )}
+                >
+                  {count}
+                </span>
               </button>
             );
           })}
         </motion.div>
 
-        {/* Projects Grid with Smooth AnimatePresence */}
-        <motion.div
-          layout
-          className="grid md:grid-cols-2 lg:grid-cols-3 gap-8"
-        >
-          <AnimatePresence mode="popLayout">
-            {filteredProjects.map((project, index) => (
-              <ProjectCard3D key={project.id} project={project} index={index} onOpen={setSelectedProject} />
-            ))}
-          </AnimatePresence>
-        </motion.div>
+        {/* Layered carousel; switching tabs cross-fades to a fresh carousel starting at its first project */}
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={activeGroup}
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <ProjectCarousel projects={groupProjects} focusId={focusId} onOpen={setSelectedProject} />
+          </motion.div>
+        </AnimatePresence>
       </div>
 
       <ProjectDetailsDialog project={selectedProject} onClose={() => setSelectedProject(null)} />

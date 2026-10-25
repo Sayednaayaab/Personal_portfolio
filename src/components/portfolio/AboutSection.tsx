@@ -3,7 +3,7 @@ import { useRef, useState, useEffect } from 'react';
 import { Download, MapPin, GraduationCap, Code2, Sparkles, Coffee, Clock, CheckCircle2, Terminal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { developerInfo, projects } from '@/data/developer';
-import { experienceSince } from '@/lib/experience';
+import { experienceSince, useToday } from '@/lib/experience';
 
 const companyProjectCount = projects.filter((p) => p.professional).length;
 const liveProductCount = projects.filter((p) => p.liveUrl).length;
@@ -51,7 +51,8 @@ function LocalClock() {
 export function AboutSection() {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: '-80px' });
-  const experience = experienceSince(developerInfo.careerStart);
+  const today = useToday();
+  const experience = experienceSince(developerInfo.careerStart, today);
 
   return (
     <section id="about" className="section-padding relative overflow-hidden" ref={ref}>

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { AnimatePresence, MotionConfig, motion, type Variants } from 'framer-motion';
-import { ArrowRight, Building2, CheckCircle2, ExternalLink, Github, Lock, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Building2, CheckCircle2, ExternalLink, Github, Handshake, Lock, Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Project } from '@/data/developer';
 import { startSmoothScroll, stopSmoothScroll } from '@/lib/smoothScroll';
@@ -117,10 +117,10 @@ export function ProjectDetailsDialog({ project, onClose }: ProjectDetailsDialogP
                         <span className="rounded-full border border-border/50 bg-background/80 px-3 py-1 text-xs font-medium text-foreground backdrop-blur-md">
                           {project.category}
                         </span>
-                        {project.professional ? (
+                        {project.professional || project.freelance ? (
                           <span className="flex items-center gap-1.5 rounded-full bg-primary/90 px-3 py-1 text-xs font-semibold text-primary-foreground shadow-md">
-                            <Building2 className="size-3.5" />
-                            Company Project
+                            {project.freelance ? <Handshake className="size-3.5" /> : <Building2 className="size-3.5" />}
+                            {project.freelance ? 'Freelance Project' : 'Company Project'}
                           </span>
                         ) : (
                           project.featured && (

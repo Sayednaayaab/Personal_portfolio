@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { developerInfo } from '@/data/developer';
 import { cn } from '@/lib/utils';
+import { MailFlight, planFlight, type Flight } from './MailFlight';
 
 const MESSAGE_MAX = 1000;
 
@@ -35,7 +36,11 @@ const inquiryTypes = [
   { label: 'Just saying hi', subject: 'Hello!' },
 ];
 
-type Status = 'idle' | 'submitting' | 'success' | 'error';
+/** delivering = sent; the message is flying to the mail box before the success panel shows */
+type Status = 'idle' | 'submitting' | 'delivering' | 'success' | 'error';
+
+/** How long the mail box glows after the message lands, before the success panel appears */
+const LANDING_MS = 650;
 
 const inputClass =
   'h-12 rounded-xl border-border/80 bg-background/60 pl-10 text-[15px] transition-colors placeholder:text-muted-foreground/50 hover:border-primary/40 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:ring-offset-0 aria-[invalid=true]:border-destructive/70';
@@ -53,6 +58,8 @@ export function FuturisticContactForm() {
   const [errorMessage, setErrorMessage] = useState('');
   const [sentTo, setSentTo] = useState('');
   const [activeType, setActiveType] = useState<string | null>(null);
+  const [flight, setFlight] = useState<Flight | null>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
 
   const form = useForm<ContactFormValues>({
     resolver: zodResolver(contactFormSchema),
@@ -84,9 +91,16 @@ export function FuturisticContactForm() {
 
       if (response.ok) {
         setSentTo(data.email);
-        setStatus('success');
         setActiveType(null);
         form.reset();
+        // Fly the message into the mail box first; straight to the success panel if that isn't possible
+        const plan = planFlight(submitRef.current);
+        if (plan) {
+          setFlight(plan);
+          setStatus('delivering');
+        } else {
+          setStatus('success');
+        }
       } else {
         setErrorMessage(result.message || `Server error (${response.status}). Please try again later.`);
         setStatus('error');
@@ -105,9 +119,25 @@ export function FuturisticContactForm() {
     }
   };
 
+  // The message reached the mail box: make it glow, then show the success panel
+  const onArrive = () => {
+    const target = flight?.target;
+    setFlight(null);
+    if (target) {
+      target.classList.remove('mail-receive');
+      void target.offsetWidth; // restart the animation if it ran before
+      target.classList.add('mail-receive');
+      window.setTimeout(() => target.classList.remove('mail-receive'), 1100);
+    }
+    window.setTimeout(() => setStatus('success'), LANDING_MS);
+  };
+
   const isSubmitting = status === 'submitting';
+  const isDelivering = status === 'delivering';
 
   return (
+    <>
+    {flight && <MailFlight flight={flight} onArrive={onArrive} />}
     <AnimatePresence mode="wait" initial={false}>
       {status === 'success' ? (
         <motion.div
@@ -322,12 +352,24 @@ export function FuturisticContactForm() {
 
               <motion.div {...fieldMotion} transition={{ delay: 0.3 }} className="space-y-3 pt-1">
                 <Button
+                  ref={submitRef}
                   type="submit"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || isDelivering}
                   className="group relative h-12 w-full cursor-pointer overflow-hidden rounded-xl bg-gradient-to-r from-primary to-accent text-[15px] font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-shadow hover:shadow-primary/40 disabled:opacity-80"
                 >
                   <AnimatePresence mode="wait" initial={false}>
-                    {isSubmitting ? (
+                    {isDelivering ? (
+                      <motion.span
+                        key="sent"
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -8 }}
+                        className="flex items-center"
+                      >
+                        <CheckCircle2 className="mr-2 size-4" />
+                        Sent, delivering…
+                      </motion.span>
+                    ) : isSubmitting ? (
                       <motion.span
                         key="sending"
                         initial={{ opacity: 0, y: 8 }}
@@ -364,5 +406,6 @@ export function FuturisticContactForm() {
         </motion.div>
       )}
     </AnimatePresence>
+    </>
   );
 }

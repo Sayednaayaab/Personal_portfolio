@@ -74,7 +74,11 @@ export function ContactSection() {
                 { icon: MapPin, label: 'Location', value: developerInfo.location, href: null },
               ].map((item) => (
                 <div key={item.label} className="flex items-center gap-4 group">
-                  <div className="p-3 rounded-2xl bg-secondary/80 border border-border/50 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-300">
+                  <div
+                    // The contact form's "message sent" animation flies into this box
+                    data-mail-target={item.label === 'Email' ? '' : undefined}
+                    className="p-3 rounded-2xl bg-secondary/80 border border-border/50 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-300"
+                  >
                     <item.icon className="size-5" />
                   </div>
                   <div>

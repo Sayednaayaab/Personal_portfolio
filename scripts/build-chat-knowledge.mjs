@@ -38,6 +38,7 @@ const chunk = (id, title, text, keywords = [], always = false) =>
   chunks.push({ id, title, text: text.trim(), keywords: keywords.map((k) => k.toLowerCase()), always });
 
 const current = d.experiences.find((e) => e.current);
+const projectKind = (p) => (p.professional ? 'company project' : p.freelance ? 'freelance project' : 'personal project');
 
 chunk(
   'overview',
@@ -55,7 +56,7 @@ chunk(
 chunk(
   'project-index',
   'All projects (titles)',
-  projects.map((p) => `- ${p.title} (${p.professional ? 'company project' : 'personal project'}, ${p.category})`).join('\n'),
+  projects.map((p) => `- ${p.title} (${projectKind(p)}, ${p.category})`).join('\n'),
   [],
   true
 );
@@ -106,7 +107,7 @@ for (const p of projects) {
   const links = [p.liveUrl && `live demo: ${p.liveUrl}`, p.githubUrl && `code: ${p.githubUrl}`].filter(Boolean).join(', ');
   chunk(
     `project-${p.id}`,
-    `${p.title} (${p.professional ? 'company project; private, no public demo or code' : 'personal project'}; ${p.category})`,
+    `${p.title} (${p.professional ? 'company project; private, no public demo or code' : p.freelance ? `freelance project for a client${p.liveUrl ? '' : '; private, no public demo or code'}` : 'personal project'}; ${p.category})`,
     [
       p.longDescription || p.description,
       `Tech: ${p.techStack.join(', ')}.`,
@@ -117,7 +118,11 @@ for (const p of projects) {
     ].filter(Boolean).join('\n'),
     [
       'project', 'projects', 'built', 'build', 'made', 'portfolio', 'demo', 'app', 'website', 'work', 'example',
-      ...(p.professional ? ['company', 'professional', 'client', 'office', 'geelani', 'private', 'industry'] : ['personal', 'side', 'own', 'github', 'live', 'college']),
+      ...(p.professional
+        ? ['company', 'professional', 'client', 'office', 'geelani', 'private', 'industry']
+        : p.freelance
+          ? ['freelance', 'freelancing', 'freelancer', 'client', 'clients', 'contract', 'external', 'independent']
+          : ['personal', 'side', 'own', 'github', 'live', 'college']),
       ...p.title.toLowerCase().split(/[^a-z0-9]+/),
       p.category.toLowerCase(),
       ...p.techStack.map((t) => t.toLowerCase()),

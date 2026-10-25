@@ -777,3 +777,40 @@ html.lenis, html.lenis body {
 .splash-pulse {
   animation: splash-pulse 2s ease-in-out infinite;
 }
+
+/* ---------- Logo: two particles trace the letters (see NeonLogoText) ----------
+   Before the animation the logo is plain, uncoloured text; the particles fill it with colour,
+   which stays once they meet. With reduced motion the class is never added (steady neon logo). */
+.neon-tube-quiet {
+  color: hsl(220 14% 86%);
+  text-shadow: none;
+}
+.neon-tube-quiet::after {
+  opacity: 0;
+  animation: none;
+}
+
+.neon-trace {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Contact card mail box: glows green when the contact form's message lands in it */
+@keyframes mail-receive {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+  28% { transform: scale(1.22); box-shadow: 0 0 0 6px rgba(52, 211, 153, 0.35), 0 0 30px rgba(52, 211, 153, 0.65); }
+  60% { transform: scale(0.96); }
+  100% { transform: scale(1); box-shadow: 0 0 0 16px rgba(52, 211, 153, 0); }
+}
+.mail-receive {
+  animation: mail-receive 1s cubic-bezier(0.22, 1, 0.36, 1);
+  background-color: rgba(52, 211, 153, 0.18) !important;
+  border-color: rgba(52, 211, 153, 0.55) !important;
+  color: rgb(52, 211, 153) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mail-receive { animation: none; }
+}

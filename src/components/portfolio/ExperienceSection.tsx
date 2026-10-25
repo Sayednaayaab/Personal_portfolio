@@ -2,10 +2,12 @@ import { useRef } from 'react';
 import { motion, useInView } from 'framer-motion';
 import { Briefcase, Calendar, MapPin, Sparkles } from 'lucide-react';
 import { developerInfo } from '@/data/developer';
+import { formatDuration, formatMonthYear, useToday } from '@/lib/experience';
 
 export function ExperienceSection() {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: '-80px' });
+  const today = useToday();
 
   return (
     <section id="experience" className="section-padding relative overflow-hidden" ref={ref}>
@@ -60,12 +62,18 @@ export function ExperienceSection() {
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="flex items-center gap-2">
                             <span className="text-xs font-mono font-semibold px-3 py-1 rounded-full bg-primary/10 text-primary">
-                              {exp.period}
+                              {/* The current role's dates come from careerStart, so they never go stale */}
+                              {exp.current ? `${formatMonthYear(developerInfo.careerStart)} – Present` : exp.period}
                             </span>
                             {exp.current && (
-                              <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                                Current
-                              </span>
+                              <>
+                                <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                                  Current
+                                </span>
+                                <span className="text-[11px] font-mono text-muted-foreground" title="Time in role, updated automatically">
+                                  {formatDuration(developerInfo.careerStart, today)}
+                                </span>
+                              </>
                             )}
                           </span>
                           <div className="flex items-center gap-1 text-xs text-muted-foreground font-mono">

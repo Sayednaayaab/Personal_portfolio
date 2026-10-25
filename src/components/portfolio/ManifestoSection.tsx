@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { MotionConfig, motion, type Variants } from 'framer-motion';
+import { useEffect, useState, type ReactNode } from 'react';
+import { AnimatePresence, MotionConfig, motion, useReducedMotion, type Variants } from 'framer-motion';
 import { CheckCircle2, GitCommitHorizontal, Globe, Lock, Palette, Rocket, GitBranch, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -67,6 +67,36 @@ function Terminal({ order, icon: Icon, label, tone }: { order: number; icon: Luc
   );
 }
 
+/** Release numbers rolling forward, like an app shipping version after version */
+const RELEASES = ['v1.1', 'v2.0', 'v3.0', 'vNext'];
+
+function VersionTicker() {
+  const reduceMotion = useReducedMotion();
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    if (reduceMotion) return;
+    const timer = setInterval(() => setIndex((i) => (i + 1) % RELEASES.length), 1400);
+    return () => clearInterval(timer);
+  }, [reduceMotion]);
+  const release = reduceMotion ? 'vNext' : RELEASES[index];
+  return (
+    <span className="relative inline-flex h-7 items-center overflow-hidden">
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.span
+          key={release}
+          initial={{ y: 18, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: -18, opacity: 0 }}
+          transition={{ duration: 0.35, ease: EASE }}
+          className="gradient-text font-mono text-lg font-extrabold"
+        >
+          {release}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  );
+}
+
 interface StageProps {
   order: number;
   index: string;
@@ -75,9 +105,11 @@ interface StageProps {
   from: ReactNode;
   to: ReactNode;
   caption: string;
+  /** 'range' draws a two-way arrow: a spectrum rather than a one-way step */
+  arrow?: 'forward' | 'range';
 }
 
-function Stage({ order, index, verb, icon: Icon, from, to, caption }: StageProps) {
+function Stage({ order, index, verb, icon: Icon, from, to, caption, arrow = 'forward' }: StageProps) {
   return (
     <motion.article
       custom={order}
@@ -106,7 +138,11 @@ function Stage({ order, index, verb, icon: Icon, from, to, caption }: StageProps
           {from}
         </div>
         <svg viewBox="0 0 32 12" className="w-7 shrink-0 text-accent" fill="none">
-          <path d="M0 6h28M23 1l5 5-5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          {arrow === 'range' ? (
+            <path d="M4 6h24M9 1L4 6l5 5M23 1l5 5-5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          ) : (
+            <path d="M0 6h28M23 1l5 5-5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          )}
         </svg>
         <div className="flex h-12 flex-1 items-center justify-center rounded-lg border border-primary/40 bg-primary/10 px-2 shadow-[0_0_24px_-8px] shadow-primary/60">
           {to}
@@ -120,7 +156,8 @@ function Stage({ order, index, verb, icon: Icon, from, to, caption }: StageProps
 
 /**
  * Personal engineering philosophy drawn as a CI/CD-style pipeline:
- * commit → iterate → design → deploy → live.
+ * commit → build apps release after release (v1.0 → vNext) → design in any style
+ * (minimalism ↔ maximalism) → deploy frontends from localhost to public https:// URLs → live.
  */
 export function ManifestoSection() {
   return (
@@ -138,10 +175,10 @@ export function ManifestoSection() {
               {'// how I build'}
             </div>
             <h2 id="manifesto-heading" className="text-3xl font-extrabold tracking-tight md:text-4xl">
-              From first commit to <span className="gradient-text">secure production</span>
+              From first commit to <span className="gradient-text">live on the web</span>
             </h2>
             <p className="mx-auto max-w-2xl text-sm leading-relaxed text-muted-foreground md:text-base">
-              Iterating from v1.0 to vNext. Designing from minimalism to maximalism. Deploying from HTTP to HTTPS.
+              Building apps from v1.0 to vNext. Designing websites from minimalism to maximalism. Deploying from localhost to https://.
             </p>
           </motion.div>
 
@@ -158,11 +195,11 @@ export function ManifestoSection() {
               <Stage
                 order={2}
                 index="01"
-                verb="Iterate"
+                verb="Build & iterate"
                 icon={GitBranch}
                 from={<span className="font-mono text-lg font-medium">v1.0</span>}
-                to={<span className="gradient-text font-mono text-lg font-extrabold">vNext</span>}
-                caption="Small, frequent releases that keep improving with every version."
+                to={<VersionTicker />}
+                caption="I develop apps from their first release, v1.0, and keep shipping new versions with features, fixes and upgrades."
               />
             </div>
             <Connector order={3} packetDelay={0.6} />
@@ -172,9 +209,10 @@ export function ManifestoSection() {
                 index="02"
                 verb="Design"
                 icon={Palette}
+                arrow="range"
                 from={<span className="text-lg font-extralight tracking-wide">minimal</span>}
                 to={<span className="gradient-text text-lg font-black uppercase tracking-tight">maximal</span>}
-                caption="From clean, minimal layouts to bold, expressive interfaces."
+                caption="Websites in whatever style the brand needs, from clean minimalist layouts to bold, maximalist designs."
               />
             </div>
             <Connector order={5} packetDelay={1.2} />
@@ -184,16 +222,16 @@ export function ManifestoSection() {
                 index="03"
                 verb="Deploy"
                 icon={Rocket}
-                from={<span className="font-mono text-base font-medium">http://</span>}
+                from={<span className="font-mono text-sm font-medium">localhost</span>}
                 to={
                   <span className="flex items-center gap-1.5 font-mono text-base font-bold text-foreground">
+                    <Lock className="size-3.5 text-emerald-400" />
                     <span>
                       http<span className="text-emerald-400">s</span>://
                     </span>
-                    <Lock className="size-3.5 text-emerald-400" />
                   </span>
                 }
-                caption="Shipped to production over HTTPS, secure by default."
+                caption="I take frontend projects from localhost to public https:// URLs, deployed and live for anyone to open."
               />
             </div>
             <Connector order={7} packetDelay={1.8} />
@@ -213,11 +251,13 @@ export function ManifestoSection() {
               pipeline passed
             </span>
             <span className="hidden text-border sm:inline">|</span>
-            <span>iterate ✓</span>
+            <span>build ✓</span>
             <span>design ✓</span>
             <span>deploy ✓</span>
             <span className="hidden text-border sm:inline">|</span>
-            <span className="text-emerald-400">https://live</span>
+            <span>
+              localhost → <span className="text-emerald-400">https://live</span>
+            </span>
           </motion.div>
         </div>
       </section>
