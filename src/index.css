@@ -814,3 +814,48 @@ html.lenis, html.lenis body {
 @media (prefers-reduced-motion: reduce) {
   .mail-receive { animation: none; }
 }
+
+/* Splash wordmark: water waves drift sideways (one wave period = 200 units) */
+@keyframes splash-wave {
+  to { transform: translateX(200px); }
+}
+@keyframes splash-slosh {
+  0%, 100% { transform: rotate(-1.4deg); }
+  50% { transform: rotate(1.4deg); }
+}
+@keyframes splash-bubble {
+  0% { transform: translateY(0); opacity: 0; }
+  15% { opacity: 0.75; }
+  85% { opacity: 0.6; }
+  100% { transform: translateY(-112px); opacity: 0; }
+}
+@keyframes splash-glint {
+  0% { transform: translateX(0); }
+  55%, 100% { transform: translateX(620px); }
+}
+@keyframes splash-burst {
+  from { transform: translate(-50%, -50%) scale(0.5); opacity: 0.9; }
+  to { transform: translate(-50%, -50%) scale(2.6); opacity: 0; }
+}
+.splash-wave-front { animation: splash-wave 2.4s linear infinite; }
+.splash-wave-mid { animation: splash-wave 3.1s linear infinite reverse; animation-delay: -0.9s; }
+.splash-wave-back { animation: splash-wave 3.8s linear infinite; animation-delay: -1.7s; }
+.splash-slosh { animation: splash-slosh 3.6s ease-in-out infinite; transform-origin: 200px 0; }
+.splash-bubble { animation: splash-bubble 3.2s ease-in infinite; }
+.splash-glint { animation: splash-glint 3.4s ease-in-out infinite; }
+.splash-burst { animation: splash-burst 0.5s ease-out forwards; }
+.splash-wordmark { font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; }
+@media (prefers-reduced-motion: reduce) {
+  .splash-wave-front, .splash-wave-mid, .splash-wave-back, .splash-slosh, .splash-bubble, .splash-glint { animation: none; }
+}
+
+/* Manifesto stepper: the line between steps fills while a step plays */
+@keyframes stage-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.stage-fill {
+  animation-name: stage-fill;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}

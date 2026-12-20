@@ -6,7 +6,6 @@ import {
   Server,
   Smartphone,
   Briefcase,
-  ArrowUpRight,
   Layers,
   ShoppingBag,
   Bot,
@@ -15,6 +14,7 @@ import {
 } from 'lucide-react';
 import { services, ServiceItem } from '@/data/developer';
 import { SkillsShowcase } from './SkillsShowcase';
+import { ServicesExplorer } from './ServicesExplorer';
 import { ServiceDetailsDialog } from './ServiceDetailsDialog';
 
 export function SkillsSection() {
@@ -87,42 +87,18 @@ export function SkillsSection() {
             Specialized Engineering Services
           </h3>
           <p className="text-muted-foreground text-sm md:text-base max-w-xl mx-auto">
-            Click on any card to view detailed specifications, capabilities, and tech stack.
+            Pick a service to see what you get and what it's built with. It cycles on its own.
           </p>
         </motion.div>
 
-        {/* Services Grid with Interactive Click Modals */}
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {services.map((service, i) => (
-            <motion.div
-              key={service.title}
-              onClick={() => setSelectedService(service)}
-              initial={{ opacity: 0, y: 25 }}
-              animate={isInView ? { opacity: 1, y: 0 } : {}}
-              transition={{ delay: 0.45 + i * 0.07, duration: 0.5 }}
-              className="p-6 rounded-3xl bg-card border border-border/80 hover:border-accent/60 transition-all duration-300 flex flex-col justify-between group hover:shadow-2xl hover:shadow-accent/10 hover:-translate-y-1.5 cursor-pointer"
-            >
-              <div className="space-y-4">
-                <div className="w-12 h-12 rounded-2xl bg-secondary/80 border border-border/50 flex items-center justify-center text-accent group-hover:scale-110 group-hover:bg-accent group-hover:text-accent-foreground transition-all duration-300">
-                  {getServiceIcon(service.icon)}
-                </div>
-                <h4 className="font-bold text-base tracking-tight text-foreground group-hover:text-accent transition-colors">
-                  {service.title}
-                </h4>
-                <p className="text-xs md:text-sm text-muted-foreground leading-relaxed line-clamp-3">
-                  {service.description}
-                </p>
-              </div>
-
-              <div className="pt-4 mt-3 border-t border-border/40 flex items-center justify-between text-xs font-medium text-accent">
-                <span className="font-mono">View Details</span>
-                <div className="p-1.5 rounded-full bg-accent/10 group-hover:bg-accent group-hover:text-accent-foreground transition-all">
-                  <ArrowUpRight className="size-3.5" />
-                </div>
-              </div>
-            </motion.div>
-          ))}
-        </div>
+        {/* Services: list + diagram of the selected one, steps through by itself */}
+        <motion.div
+          initial={{ opacity: 0, y: 25 }}
+          animate={isInView ? { opacity: 1, y: 0 } : {}}
+          transition={{ delay: 0.45, duration: 0.5 }}
+        >
+          <ServicesExplorer services={services} getIcon={getServiceIcon} onOpen={setSelectedService} onInquire={handleInquire} />
+        </motion.div>
       </div>
 
       {/* Detailed Service Specification Dialog */}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { motion, useReducedMotion, type PanInfo } from 'framer-motion';
+import { AnimatePresence, motion, useInView, useReducedMotion, type PanInfo } from 'framer-motion';
 import { ArrowRight, Building2, ChevronLeft, ChevronRight, ExternalLink, Github, Handshake, Lock } from 'lucide-react';
 import type { Project } from '@/data/developer';
 import { Button } from '@/components/ui/button';
@@ -8,6 +8,10 @@ import { cn } from '@/lib/utils';
 const EASE = [0.22, 1, 0.36, 1] as const;
 /** One transition, in seconds */
 const DURATION = 0.78;
+/** How long a project stays in front before the carousel moves on by itself */
+const AUTOPLAY_MS = 7000;
+/** Tech pills shown on a card; the rest collapse into a +N chip (full list is in the details panel) */
+const MAX_TECH = 5;
 
 interface SlotStyle {
   x: string;
@@ -53,6 +57,9 @@ export function ProjectCarousel({ projects, focusId, onOpen }: ProjectCarouselPr
   const [active, setActive] = useState(0);
   const busy = useRef(false);
   const lockTimer = useRef(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const inView = useInView(rootRef, { margin: '-10% 0px' });
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => () => window.clearTimeout(lockTimer.current), []);
 
@@ -86,6 +93,13 @@ export function ProjectCarousel({ projects, focusId, onOpen }: ProjectCarouselPr
     if (index >= 0) setActive(index);
   }, [focusId, projects]);
 
+  // Moves to the next project by itself (and back to the first after the last), while visible and not hovered
+  useEffect(() => {
+    if (reduceMotion || paused || !inView || count < 2) return;
+    const timer = setTimeout(() => jumpTo(active === count - 1 ? 0 : active + 1), AUTOPLAY_MS);
+    return () => clearTimeout(timer);
+  }, [active, paused, inView, reduceMotion, count, jumpTo]);
+
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowRight') {
       e.preventDefault();
@@ -115,7 +129,7 @@ export function ProjectCarousel({ projects, focusId, onOpen }: ProjectCarouselPr
 
   return (
     // Full-bleed: the carousel spans the whole screen width, not just the content column
-    <div className="relative left-1/2 w-screen -ml-[50vw]">
+    <div ref={rootRef} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} className="relative left-1/2 w-screen -ml-[50vw]">
       <motion.div
         role="region"
         aria-roledescription="carousel"
@@ -141,8 +155,8 @@ export function ProjectCarousel({ projects, focusId, onOpen }: ProjectCarouselPr
               initial={false}
               animate={{ x: s.x, scale: s.scale, rotateY: s.rotateY, opacity: s.opacity, zIndex: s.zIndex }}
               transition={transition}
-              // Three full cards fit side by side on laptops; on smaller screens the neighbours sit at the edges
-              className="absolute inset-y-0 left-0 right-0 mx-auto w-[min(420px,84vw)] md:w-[min(460px,58vw)] lg:w-[min(420px,29vw)]"
+              // Phones: the focused card spans the full screen width (at least 1.5rem margin from each edge); laptops fit three cards side by side
+              className="absolute inset-y-0 left-0 right-0 mx-auto w-[min(420px,calc(100vw-3rem))] md:w-[min(460px,58vw)] lg:w-[min(420px,29vw)]"
               style={{ pointerEvents: isActive || isNeighbour ? 'auto' : 'none' }}
             >
               {/* Background cards are inert (no tabbing into their links); the whole card brings it forward */}
@@ -213,9 +227,58 @@ export function ProjectCarousel({ projects, focusId, onOpen }: ProjectCarouselPr
           </button>
         </div>
       )}
-      <p className="mt-3 text-center font-mono text-xs text-muted-foreground" aria-live="polite">
-        {String(active + 1).padStart(2, '0')} / {String(count).padStart(2, '0')} · {current.title}
+      <p className="sr-only" aria-live="polite">
+        {active + 1} of {count}: {current.title}
       </p>
+      <ArchitectureFlow project={current} index={active} count={count} />
+    </div>
+  );
+}
+
+/**
+ * How the focused project fits together, drawn as connected steps that light up one after another.
+ * Uses the project's architecture list, or its first technologies when none is given.
+ */
+function ArchitectureFlow({ project, index, count }: { project: Project; index: number; count: number }) {
+  const steps = project.architecture?.length ? project.architecture : project.techStack.slice(0, 5);
+  return (
+    <div className="mx-auto mt-4 max-w-4xl px-4">
+      <div className="mb-2 text-center font-mono text-[11px] text-muted-foreground">
+        {String(index + 1).padStart(2, '0')} / {String(count).padStart(2, '0')} · how it fits together
+      </div>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.ol
+          key={project.id}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.25 }}
+          className="flex flex-col items-stretch gap-1.5 sm:flex-row sm:items-center sm:justify-center sm:gap-0"
+        >
+          {steps.map((step, i) => (
+            <li key={step} className="flex items-center sm:flex-initial">
+              {i > 0 && (
+                <span className="relative mx-0 hidden h-px w-6 overflow-hidden bg-border sm:block lg:w-9" aria-hidden="true">
+                  <motion.span
+                    className="absolute inset-0 origin-left bg-gradient-to-r from-primary to-accent"
+                    initial={{ scaleX: 0 }}
+                    animate={{ scaleX: 1 }}
+                    transition={{ delay: 0.2 + i * 0.18, duration: 0.3 }}
+                  />
+                </span>
+              )}
+              <motion.span
+                initial={{ opacity: 0, y: 8, scale: 0.9 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ delay: 0.1 + i * 0.18, duration: 0.35, ease: EASE }}
+                className="flex-1 rounded-lg border border-border/70 bg-card/80 px-2.5 py-1.5 text-center font-mono text-[10px] leading-tight text-foreground/90 sm:flex-initial sm:text-[11px]"
+              >
+                {step}
+              </motion.span>
+            </li>
+          ))}
+        </motion.ol>
+      </AnimatePresence>
     </div>
   );
 }
@@ -224,12 +287,12 @@ export function ProjectCarousel({ projects, focusId, onOpen }: ProjectCarouselPr
 function ProjectSlide({ project, onOpen }: { project: Project; onOpen: () => void }) {
   const hasLinks = Boolean(project.liveUrl || project.githubUrl);
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-3xl border border-border/70 bg-card shadow-[0_30px_80px_-30px_rgba(0,0,0,0.8)]">
+    <article className="group/slide flex h-full flex-col overflow-hidden rounded-3xl border border-border/70 bg-card shadow-[0_30px_80px_-30px_rgba(0,0,0,0.8)] transition-colors duration-300 hover:border-primary/40">
       <div className="relative h-48 shrink-0 overflow-hidden bg-muted">
         <img
           src={project.image.replace('w=1200', 'w=900')}
           alt={project.title}
-          className="h-full w-full object-cover"
+          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover/slide:scale-105"
           loading="lazy"
           decoding="async"
           draggable={false}
@@ -242,17 +305,34 @@ function ProjectSlide({ project, onOpen }: { project: Project; onOpen: () => voi
             {project.category}
           </span>
         </div>
+        {/* Click-through hint on the image */}
+        <button
+          type="button"
+          onClick={onOpen}
+          tabIndex={-1}
+          aria-hidden="true"
+          className="absolute inset-0 flex cursor-pointer items-center justify-center bg-background/40 opacity-0 backdrop-blur-[2px] transition-opacity duration-300 group-hover/slide:opacity-100"
+        >
+          <span className="flex items-center gap-1.5 rounded-full border border-white/20 bg-background/80 px-4 py-2 text-xs font-semibold text-foreground">
+            View case study <ArrowRight className="size-3.5" />
+          </span>
+        </button>
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col gap-3 p-5 sm:p-6">
         <h3 className="line-clamp-2 text-xl font-bold leading-tight tracking-tight text-foreground">{project.title}</h3>
         <p className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">{project.description}</p>
-        <div className="flex max-h-[3.75rem] flex-wrap gap-1.5 overflow-hidden">
-          {project.techStack.map((tech) => (
+        <div className="flex flex-wrap gap-1.5">
+          {project.techStack.slice(0, MAX_TECH).map((tech) => (
             <span key={tech} className="rounded-md bg-secondary/80 px-2.5 py-1 font-mono text-[11px] text-secondary-foreground">
               {tech}
             </span>
           ))}
+          {project.techStack.length > MAX_TECH && (
+            <span className="rounded-md border border-border/60 px-2.5 py-1 font-mono text-[11px] text-muted-foreground">
+              +{project.techStack.length - MAX_TECH}
+            </span>
+          )}
         </div>
 
         <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border/50 pt-4">

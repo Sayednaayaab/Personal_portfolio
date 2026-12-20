@@ -1,5 +1,5 @@
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { lazy, Suspense, useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+import { lazy, Suspense, useId, useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { Terminal } from 'lucide-react';
 import { developerInfo } from '@/data/developer';
 import { MoonwalkEmployee } from './MoonwalkEmployee';
@@ -82,6 +82,7 @@ interface SplashScreenProps {
 /** The full splash screen. Rendered once per door, each clipped to its half. */
 function SplashScreen({ progress, logIndex, isLoading, showFallbackWalker }: SplashScreenProps) {
   const fadeOut = { opacity: isLoading ? 1 : 0, y: isLoading ? 0 : 10 };
+  const uid = `wm${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
 
   return (
     <div className="absolute inset-0 bg-[#07090e] text-foreground flex flex-col items-center justify-center p-6 select-none overflow-hidden">
@@ -107,43 +108,102 @@ function SplashScreen({ progress, logIndex, isLoading, showFallbackWalker }: Spl
 
       {/* Centerpiece Content */}
       <div className="relative z-10 flex flex-col items-center max-w-md w-full text-center space-y-8">
-        {/* Animated Brand Monogram Orb */}
-        <div className="relative flex items-center justify-center">
-          {/* Outer rotating neon ring. The endless spin and pulse are CSS animations (run on the GPU);
-              framer-motion only handles the one-off exit on the wrapper */}
-          <motion.div
-            animate={{ opacity: isLoading ? 1 : 0, scale: isLoading ? 1 : 1.4 }}
-            transition={{ opacity: { duration: 0.35 }, scale: { duration: 0.4, ease: EASE_OUT } }}
-            className="w-24 h-24 sm:w-28 sm:h-28"
-          >
-            <div className="splash-spin h-full w-full rounded-full border border-dashed border-primary/40" />
-          </motion.div>
-
-          {/* Inner pulsating glow ring */}
-          <motion.div
-            animate={{ scale: isLoading ? 1 : 1.6 }}
-            transition={{ duration: 0.4, ease: EASE_OUT }}
-            className="absolute w-20 h-20 sm:w-24 sm:h-24"
-          >
-            <div
-              className={`h-full w-full rounded-full bg-gradient-to-tr from-primary/30 via-accent/20 to-purple-500/30 blur-md ${isLoading ? 'splash-pulse' : ''}`}
-            />
-          </motion.div>
-
-          {/* Core Monogram: charges up when loading completes */}
-          <motion.div
-            animate={{
-              scale: isLoading ? 1 : 1.12,
-              boxShadow: isLoading
-                ? '0 0 30px rgba(59,130,246,0.4)'
-                : '0 0 60px rgba(34,211,238,0.65), 0 0 120px rgba(59,130,246,0.45)',
+        {/* Water-fill wordmark: the liquid level follows the load fraction (--load) */}
+        <motion.div
+          animate={{ scale: isLoading ? 1 : 1.06 }}
+          transition={{ duration: 0.22, ease: EASE_OUT }}
+          className="relative flex w-full items-center justify-center"
+        >
+          {/* Ambient glow behind the letters */}
+          <div
+            className="splash-pulse absolute inset-x-4 top-1/2 h-28 -translate-y-1/2 rounded-full opacity-70 blur-3xl"
+            style={{ background: 'radial-gradient(circle, rgba(34,211,238,0.4), rgba(59,130,246,0.22) 50%, transparent 70%)' }}
+          />
+          {/* Burst when loading completes */}
+          {!isLoading && <span className="splash-burst pointer-events-none absolute left-1/2 top-1/2 size-40 -translate-x-1/2 -translate-y-1/2 rounded-full border border-cyan-300/70" />}
+          <svg
+            viewBox="64 8 272 112"
+            className="relative h-auto w-full max-w-[24rem] overflow-visible sm:max-w-[30rem]"
+            style={{
+              filter: isLoading ? 'drop-shadow(0 0 16px rgba(34,211,238,0.28))' : 'drop-shadow(0 0 30px rgba(34,211,238,0.85))',
+              transition: 'filter 0.22s',
+              WebkitBoxReflect: 'below -14px linear-gradient(transparent 55%, rgba(255,255,255,0.14))',
             }}
-            transition={{ duration: 0.22, ease: EASE_OUT }}
-            className="absolute w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-card/90 backdrop-blur-xl border border-primary/50 flex items-center justify-center"
+            role="img"
+            aria-label="Sayed"
           >
-            <span className="text-xl sm:text-2xl font-black gradient-text tracking-tighter">SM</span>
-          </motion.div>
-        </div>
+            <defs>
+              <clipPath id={`${uid}-text`}>
+                <text x="200" y="92" textAnchor="middle" fontSize="104" fontWeight="800" letterSpacing="-3" className="splash-wordmark">
+                  Sayed
+                </text>
+              </clipPath>
+              {/* Deep blue at the bottom, bright aqua near the surface */}
+              <linearGradient id={`${uid}-water`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#a5f3fc" />
+                <stop offset="0.12" stopColor="#22d3ee" />
+                <stop offset="0.55" stopColor="#2563eb" />
+                <stop offset="1" stopColor="#4c1d95" />
+              </linearGradient>
+              <linearGradient id={`${uid}-outline`} x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stopColor="rgba(255,255,255,0.7)" />
+                <stop offset="0.5" stopColor="rgba(103,232,249,0.35)" />
+                <stop offset="1" stopColor="rgba(167,139,250,0.55)" />
+              </linearGradient>
+              <linearGradient id={`${uid}-glint`} x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stopColor="white" stopOpacity="0" />
+                <stop offset="0.5" stopColor="white" stopOpacity="0.55" />
+                <stop offset="1" stopColor="white" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+
+            {/* Empty glass: faint body and a gradient hairline edge */}
+            <text
+              x="200" y="92" textAnchor="middle" fontSize="104" fontWeight="800" letterSpacing="-3"
+              className="splash-wordmark" fill="rgba(255,255,255,0.04)" stroke={`url(#${uid}-outline)`} strokeWidth="1.2"
+            >
+              Sayed
+            </text>
+
+            {/* Liquid, clipped to the letters */}
+            <g clipPath={`url(#${uid}-text)`}>
+              <g data-load style={{ transform: 'translateY(calc(130px - var(--load, 0) * 150px))' }}>
+                {/* The whole body sways gently, like liquid in a glass */}
+                <g className="splash-slosh">
+                  <g className="splash-wave-back" opacity="0.4">
+                    <path d="M-200 8 Q-150 -12 -100 8 T0 8 T100 8 T200 8 T300 8 T400 8 T500 8 T600 8 V220 H-200 Z" fill={`url(#${uid}-water)`} />
+                  </g>
+                  <g className="splash-wave-mid" opacity="0.65">
+                    <path d="M-200 8 Q-150 2 -100 8 T0 8 T100 8 T200 8 T300 8 T400 8 T500 8 T600 8 V220 H-200 Z" fill={`url(#${uid}-water)`} />
+                  </g>
+                  <g className="splash-wave-front">
+                    <path d="M-200 8 Q-150 -4 -100 8 T0 8 T100 8 T200 8 T300 8 T400 8 T500 8 T600 8 V220 H-200 Z" fill={`url(#${uid}-water)`} />
+                    {/* Bright foam line along the surface */}
+                    <path d="M-200 8 Q-150 -4 -100 8 T0 8 T100 8 T200 8 T300 8 T400 8 T500 8 T600 8" fill="none" stroke="white" strokeOpacity="0.75" strokeWidth="1.6" strokeLinecap="round" />
+                  </g>
+                  {/* Bubbles rising to the surface */}
+                  {[
+                    { x: 70, r: 2.2, d: 0, t: 3.4 },
+                    { x: 128, r: 1.6, d: 1.1, t: 2.8 },
+                    { x: 190, r: 2.6, d: 0.5, t: 3.8 },
+                    { x: 245, r: 1.8, d: 1.9, t: 3.1 },
+                    { x: 300, r: 2.4, d: 0.9, t: 3.6 },
+                    { x: 340, r: 1.4, d: 2.4, t: 2.9 },
+                  ].map((b) => (
+                    <circle key={b.x} cx={b.x} cy="125" r={b.r} fill="white" className="splash-bubble" style={{ animationDelay: `${b.d}s`, animationDuration: `${b.t}s` }} />
+                  ))}
+                </g>
+              </g>
+            </g>
+
+            {/* A soft glint sweeps across the letters now and then */}
+            <g clipPath={`url(#${uid}-text)`} style={{ pointerEvents: 'none' }}>
+              <g transform="skewX(-18)">
+                <rect x="-120" y="-10" width="90" height="160" fill={`url(#${uid}-glint)`} className="splash-glint" />
+              </g>
+            </g>
+          </svg>
+        </motion.div>
 
         {/* Identity & Subtitle */}
         <motion.div className="space-y-1.5" animate={fadeOut} transition={{ duration: 0.3 }}>

@@ -43,7 +43,7 @@ export function ProjectsSection() {
           initial={{ opacity: 0, y: 30 }}
           animate={isInView ? { opacity: 1, y: 0 } : {}}
           transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          className="text-center mb-12 space-y-4"
+          className="text-center mb-8 space-y-3"
         >
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold tracking-wide uppercase">
             Portfolio
@@ -63,7 +63,7 @@ export function ProjectsSection() {
           transition={{ duration: 0.6, delay: 0.15 }}
           role="tablist"
           aria-label="Project categories"
-          className="mx-auto mb-10 flex max-w-full gap-1 overflow-x-auto rounded-full border border-white/[0.08] bg-white/[0.03] p-1.5 md:mb-14 md:max-w-fit [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="mx-auto mb-6 flex max-w-full gap-1 overflow-x-auto rounded-full border border-white/[0.08] bg-white/[0.03] p-1.5 md:mb-8 md:max-w-fit [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {PROJECT_GROUPS.map(({ id, label }) => {
             const isActive = activeGroup === id;
