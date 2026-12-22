@@ -79,7 +79,7 @@ export function MailFlight({ flight, onArrive }: { flight: Flight; onArrive: () 
         transition={transition}
         onAnimationComplete={onArrive}
       >
-        <div className="-ml-5 -mt-5 flex size-10 items-center justify-center rounded-full bg-gradient-to-br from-primary to-accent text-white shadow-[0_0_24px_rgba(56,189,248,0.7)] ring-1 ring-white/30">
+        <div className="-ml-5 -mt-5 flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_0_24px_rgba(255,140,90,0.7)] ring-1 ring-white/30">
           <Send className="size-[18px]" />
         </div>
       </motion.div>

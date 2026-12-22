@@ -7,7 +7,6 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 // Secondary UI loads after the page is interactive, keeping it out of the first paint
 const CommandMenu = lazy(() => import('./CommandMenu').then((m) => ({ default: m.CommandMenu })));
 const ChatWidget = lazy(() => import('@/components/chat/ChatWidget').then((m) => ({ default: m.ChatWidget })));
-import { StarfieldBackground } from './StarfieldBackground';
 
 interface LayoutProps {
   children: ReactNode;
@@ -31,7 +30,6 @@ export function Layout({ children }: LayoutProps) {
 
   return (
     <div className="relative min-h-screen flex flex-col overflow-hidden">
-      <StarfieldBackground />
       <Header />
       <main 
         id="main-content" 

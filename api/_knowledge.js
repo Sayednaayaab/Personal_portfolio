@@ -198,7 +198,7 @@ export const CHUNKS = [
   {
     "id": "project-geelo-odoo-communication",
     "title": "GeeLo — Odoo Communication App (company project; private, no public demo or code; Mobile App)",
-    "text": "Developed a user-friendly mobile communication application to improve the messaging experience of Odoo's web-based communication system, which had usability limitations. Built the frontend using Flutter and integrated it with the Odoo backend. Implemented Firebase push notifications to improve message delivery awareness and user engagement.\nTech: Flutter, Dart, Odoo, Python, Firebase Cloud Messaging, JSON-RPC API.\nHighlights: Improved the user experience of Odoo communication on mobile; Integrated Flutter with the Odoo backend; Implemented Firebase push notifications; Built a mobile-first messaging experience.\nSystem overview: Flutter app (Dart) -> JSON-RPC API -> Odoo backend (Python) -> Firebase Cloud Messaging -> Push notifications.",
+    "text": "Built GeeLo, a production-ready mobile messaging app that fixes the usability limits of Odoo's web-based chat. The Flutter client talks to a custom Odoo module over session-authenticated APIs and supports direct and group chats, replies, forwarding, emoji reactions, typing indicators, read receipts and in-chat search. Files, images and audio can be previewed and sent with captions, and shared into a chat straight from any other Android app. Firebase push notifications work in every app state, with Reply and Mark as Read actions on the notification itself and a queue that processes them once the app reopens. The same app also covers attendance check-in and check-out with reminders, tasks, projects and invoices, so staff use one app for chat and daily work.\nTech: Flutter, Dart, Riverpod, Odoo, Python, Firebase Cloud Messaging, Dio.\nHighlights: Direct and group chat with replies, forwarding, reactions, typing indicators and read receipts; Share files, images and audio into a chat from any Android app, in cold, background and foreground states; Push notifications with inline Reply and Mark as Read, queued while the app is closed; Attendance check-in and check-out with reminders, plus tasks, projects and invoices; Odoo session login restored on relaunch, credentials kept in Android Keystore.\nSystem overview: Flutter app (Riverpod, go_router) -> Dio + cookie session -> Odoo module (Python) -> Long-polling updates -> Firebase Cloud Messaging -> Secure credential storage.",
     "keywords": [
       "project",
       "projects",
@@ -225,17 +225,18 @@ export const CHUNKS = [
       "mobile app",
       "flutter",
       "dart",
+      "riverpod",
       "odoo",
       "python",
       "firebase cloud messaging",
-      "json-rpc api"
+      "dio"
     ],
     "always": false
   },
   {
     "id": "project-airline-irrops-passenger-management",
     "title": "Airline IRROPS Passenger Management (company project; private, no public demo or code; Aviation)",
-    "text": "Developed a system to help manage airline passengers during irregular operations (IRROPS), addressing the operational challenges of maintaining passenger data and coordinating essential services during disruptions for Air India and Air India Express. Implemented passenger data capture through scanning, centralized passenger records, and a management portal to coordinate transportation, hotel accommodation, and passenger meal information.\nTech: React, Odoo.\nHighlights: Passenger data capture through scanning; Centralized passenger record management; Coordination of transportation and hotel accommodation; Passenger meal tracking and operational data management; Streamlined disruption-management workflows.\nSystem overview: Passenger scanning -> React management portal -> Odoo backend -> Transport, hotels & meals.",
+    "text": "Built the React operations portal used during airline irregular operations (IRROPS) for Air India and Air India Express. Ops staff load passengers by bulk upload or scan, group them by flight, and assign hotels, transport and meals from one table, with history of every change. An auto-booking queue shows live status of bookings and lets staff edit or confirm them. A passenger issue workflow lets managers mark each passenger OK or raise a hotel or transport issue, then resolve it, matching the Flutter app. The portal also has MIS reports, billing-month accruals, user and rights management, an info-log audit trail, and Microsoft single sign-on. The Odoo backend enforces the same permissions as the UI, and the project went through code-quality, SAST, DAST and VAPT reviews, with Vitest and Playwright tests.\nTech: React 19, TypeScript, Vite, Zustand, Tailwind CSS, Odoo, Playwright, Vitest.\nHighlights: Bulk passenger upload and a flight-grouped table with hotel, transport and meal assignment; Auto-booking queue with live status and manual edit or confirm; Passenger issue workflow: mark OK, raise issue, resolve, with server-side access checks; MIS reports, billing-month accruals, user rights management and an audit log; Microsoft SSO, Sentry monitoring, and unit and end-to-end test coverage.\nSystem overview: Bulk upload & passenger scanning -> React ops portal (Zustand, Axios) -> Odoo backend (Python) -> Hotel, transport & meal assignment -> Auto-booking queue -> MIS reports & billing accruals.",
     "keywords": [
       "project",
       "projects",
@@ -260,15 +261,21 @@ export const CHUNKS = [
       "passenger",
       "management",
       "aviation",
-      "react",
-      "odoo"
+      "react 19",
+      "typescript",
+      "vite",
+      "zustand",
+      "tailwind css",
+      "odoo",
+      "playwright",
+      "vitest"
     ],
     "always": false
   },
   {
     "id": "project-b2b-transport-fleet-management",
     "title": "B2B Transport & Fleet Management (company project; private, no public demo or code; Logistics)",
-    "text": "Developed a B2B transportation management platform for airline IRROPS operations and corporate clients. The system supports manual trip generation on client requests, bulk transportation bookings, per-kilometre and hourly vehicle rentals, and roster-based corporate transportation. Built an agency portal for managing organizations and vendor fleet records, along with a vendor portal for receiving and accepting trip requests.\nTech: React, FastAPI, Odoo, Traccar.\nHighlights: Manual trip creation and bulk transport management; Per-kilometre and hourly vehicle rental workflows; Roster-based corporate transportation; Agency portal for organization and fleet management; Vendor portal for trip request handling and acceptance.\nSystem overview: Client & roster requests -> React agency portal -> FastAPI + Odoo backend -> Vendor portal -> Traccar fleet tracking.",
+    "text": "Built RIDE, a multi-tenant B2B transport dispatch platform for airline IRROPS operations and corporate clients on an agency and vendor model. Agencies create trips manually, in bulk or from rosters, price them (per-kilometre or hourly) and allocate them to vendors through timed offers that alert and then expire if unanswered. Vendors accept by assigning a vehicle and driver, then run the trip to completion. Trips follow a strict state machine, with live GPS tracking on maps, append-only billing and audit trails, idempotent APIs, and a webhook-based partner API. Three front ends sit on one Django backend: an agency admin portal, a vendor portal and a read-only platform console.\nTech: React, Next.js, Django, DRF, PostgreSQL, Redis, Celery, Traccar.\nHighlights: Manual, bulk and roster-based trip creation with per-kilometre and hourly pricing; Timed vendor offers that alert, then expire, before ops re-allocates; Vendor portal to assign vehicles and drivers, manage the fleet and run trips; Live GPS tracking on maps, plus charts and reports for ops; Tenant-isolated data, append-only billing, idempotent APIs and a transactional outbox for webhooks.\nSystem overview: Agency admin portal (React) -> Vendor portal (React) -> Platform console (Next.js) -> Django REST API -> PostgreSQL + Redis -> Celery workers + Channels -> Traccar live tracking.",
     "keywords": [
       "project",
       "projects",
@@ -294,8 +301,12 @@ export const CHUNKS = [
       "management",
       "logistics",
       "react",
-      "fastapi",
-      "odoo",
+      "next.js",
+      "django",
+      "drf",
+      "postgresql",
+      "redis",
+      "celery",
       "traccar"
     ],
     "always": false

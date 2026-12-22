@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { AnimatePresence, MotionConfig, motion, useInView, useReducedMotion } from 'framer-motion';
 import { Check, GitBranch, GitCommitHorizontal, Globe, Loader2, Lock, Palette, Rocket, type LucideIcon } from 'lucide-react';
+import { SectionHeading } from '@/components/ui/SectionHeading';
 import { cn } from '@/lib/utils';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -8,8 +9,6 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 const STAGE_MS = 4800;
 /** The last step holds a little longer so the finished pipeline is visible before it restarts */
 const LAST_HOLD_MS = 6500;
-/** How long the packet takes to travel from one step to the next */
-const TRAVEL_S = 1.1;
 
 type StageMode = 'idle' | 'active' | 'done';
 
@@ -36,7 +35,7 @@ function useRun(length: number, ms: number, mode: StageMode) {
 /** Browser/terminal chrome shared by every scene */
 function Window({ title, children, className }: { title: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className={cn('flex h-full flex-col overflow-hidden rounded-xl border border-border/70 bg-[#0b0e14]', className)}>
+    <div className={cn('flex h-full flex-col overflow-hidden rounded-xl border border-border/70 bg-[#0a1611]', className)}>
       <div className="flex items-center gap-1.5 border-b border-border/60 bg-white/[0.03] px-3 py-2">
         <span className="size-2.5 rounded-full bg-red-400/70" />
         <span className="size-2.5 rounded-full bg-amber-400/70" />
@@ -89,7 +88,7 @@ function CommitScene({ mode }: { mode: StageMode }) {
         ))}
         <AnimatePresence>
           {step >= 4 && (
-            <motion.span initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="ml-3 font-mono text-[10px] text-emerald-400">
+            <motion.span initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="ml-1.5 whitespace-nowrap font-mono text-[10px] text-emerald-400">
               pushed ✓
             </motion.span>
           )}
@@ -111,25 +110,28 @@ function BuildScene({ mode }: { mode: StageMode }) {
   const step = useRun(RELEASES.length, 800, mode);
   return (
     <Window title="releases">
-      <div className="flex h-36 items-end justify-around gap-2">
+      <div className="h-7">
+        <AnimatePresence mode="wait">
+          {step > 0 && (
+            <motion.span
+              key={step}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="inline-block rounded-md bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent"
+            >
+              {RELEASES[step - 1].feature}
+            </motion.span>
+          )}
+        </AnimatePresence>
+      </div>
+      <div className="flex h-28 items-end justify-around gap-2">
         {RELEASES.map((r, i) => {
           const shown = i < step;
           const latest = i === step - 1;
           return (
-            <div key={r.v} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
-              <AnimatePresence>
-                {latest && (
-                  <motion.span
-                    key={r.feature}
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                    className="whitespace-nowrap rounded-md border border-accent/40 bg-accent/10 px-1.5 py-0.5 font-mono text-[9px] text-accent sm:text-[10px]"
-                  >
-                    {r.feature}
-                  </motion.span>
-                )}
-              </AnimatePresence>
+            <div key={r.v} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
               <motion.div
                 animate={{ height: shown ? `${r.height}%` : '6%', opacity: shown ? 1 : 0.25 }}
                 transition={{ duration: 0.5, ease: EASE }}
@@ -154,26 +156,26 @@ function DesignScene({ mode }: { mode: StageMode }) {
   const maximal = useRun(1, 1400, mode) >= 1;
   return (
     <Window title="the same page, two styles">
-      <div className="flex h-full flex-col justify-between gap-4">
+      <div className="flex h-full flex-col justify-between gap-3">
         <motion.div
-          animate={{ borderRadius: maximal ? 24 : 6, boxShadow: maximal ? '0 18px 50px -12px rgba(139,92,246,0.7)' : '0 0 0 rgba(0,0,0,0)' }}
+          animate={{ borderRadius: maximal ? 24 : 6 }}
           transition={{ duration: 0.7, ease: EASE }}
-          className="relative flex flex-1 flex-col justify-center gap-3 overflow-hidden border border-border/70 p-5"
+          className="relative flex flex-1 flex-col justify-center gap-3 overflow-hidden border border-border/70 px-4 py-3"
         >
           {/* maximal layers fade in over the plain card */}
-          <motion.div animate={{ opacity: maximal ? 1 : 0 }} transition={{ duration: 0.7 }} className="absolute inset-0 bg-gradient-to-br from-violet-600/60 via-fuchsia-500/40 to-cyan-400/50" />
-          <motion.div animate={{ opacity: maximal ? 0.9 : 0, scale: maximal ? 1 : 0.4 }} transition={{ duration: 0.7 }} className="absolute -right-6 -top-6 size-24 rounded-full bg-cyan-300/40 blur-xl" />
-          <motion.div animate={{ opacity: maximal ? 0.9 : 0, scale: maximal ? 1 : 0.4 }} transition={{ duration: 0.7 }} className="absolute -bottom-8 -left-4 size-24 rounded-full bg-fuchsia-400/40 blur-xl" />
+          <motion.div animate={{ opacity: maximal ? 1 : 0 }} transition={{ duration: 0.7 }} className="absolute inset-0 bg-gradient-to-br from-primary via-primary/70 to-accent/60" />
+          <motion.div animate={{ opacity: maximal ? 0.9 : 0, scale: maximal ? 1 : 0.4 }} transition={{ duration: 0.7 }} className="absolute -right-6 -top-6 size-24 rounded-full bg-amber-200/40 blur-xl" />
+          <motion.div animate={{ opacity: maximal ? 0.9 : 0, scale: maximal ? 1 : 0.4 }} transition={{ duration: 0.7 }} className="absolute -bottom-8 -left-4 size-24 rounded-full bg-primary/40 blur-xl" />
           <motion.h4
-            animate={{ fontWeight: maximal ? 900 : 200, letterSpacing: maximal ? '-0.02em' : '0.14em' }}
+            animate={{ fontWeight: maximal ? 900 : 200, letterSpacing: maximal ? '-0.02em' : '0.04em' }}
             transition={{ duration: 0.7 }}
-            className={cn('relative text-2xl sm:text-3xl', maximal ? 'uppercase' : 'normal-case')}
+            className={cn('relative whitespace-nowrap text-xl leading-none', maximal ? 'uppercase' : 'normal-case')}
           >
             Your brand
           </motion.h4>
           <motion.div animate={{ width: maximal ? '80%' : '40%', opacity: maximal ? 0.9 : 0.35 }} transition={{ duration: 0.7 }} className="relative h-1.5 rounded-full bg-foreground/70" />
           <motion.div
-            animate={{ backgroundColor: maximal ? 'rgba(255,255,255,1)' : 'rgba(255,255,255,0)', color: maximal ? '#111' : '#cbd5e1', paddingInline: maximal ? 22 : 12 }}
+            animate={{ backgroundColor: maximal ? 'rgba(255,255,255,1)' : 'rgba(255,255,255,0)', color: maximal ? '#111' : '#cbd5e1', paddingLeft: maximal ? 20 : 12, paddingRight: maximal ? 20 : 12 }}
             transition={{ duration: 0.7 }}
             className={cn('relative w-fit rounded-full border border-white/40 py-1.5 text-xs font-semibold', maximal && 'shadow-lg')}
           >
@@ -292,11 +294,7 @@ function LiveScene({ mode }: { mode: StageMode }) {
 interface Stage {
   id: string;
   label: string;
-  verb: string;
-  icon: LucideIcon;
   caption: string;
-  /** What the travelling packet is called at this step */
-  token: string;
   tags: string[];
   Scene: ComponentType<{ mode: StageMode }>;
 }
@@ -304,50 +302,35 @@ interface Stage {
 const STAGES: Stage[] = [
   {
     id: 'commit',
-    token: 'a1b2c3d',
     label: 'Commit',
-    verb: 'Start with a first commit',
-    icon: GitCommitHorizontal,
     caption: 'Every project begins as an empty repo. I understand the problem first, then commit the first version of the solution.',
     tags: ['Git', 'GitHub'],
     Scene: CommitScene,
   },
   {
     id: 'build',
-    token: 'v2.0',
     label: 'Build',
-    verb: 'Build and keep improving',
-    icon: GitBranch,
     caption: 'I ship from v1.0 and keep adding features, fixes and upgrades. GeeLo grew from chat into groups, push alerts, attendance, tasks and invoices.',
     tags: ['Flutter', 'React', 'Odoo', 'Django'],
     Scene: BuildScene,
   },
   {
     id: 'design',
-    token: 'ui ready',
     label: 'Design',
-    verb: 'Design in the right style',
-    icon: Palette,
     caption: 'I design the UI before writing code, in whatever style the brand needs: clean and minimal for ops tools, bold and expressive for storefronts.',
     tags: ['Tailwind', 'Framer Motion', 'Responsive'],
     Scene: DesignScene,
   },
   {
     id: 'deploy',
-    token: 'build #42',
     label: 'Deploy',
-    verb: 'Test and deploy',
-    icon: Rocket,
     caption: 'Code is built and tested, then moves from localhost to a public https:// address, with Docker, CI and security reviews on the production work.',
     tags: ['Vercel', 'Docker', 'Playwright', 'CI'],
     Scene: DeployScene,
   },
   {
     id: 'live',
-    token: '200 OK',
     label: 'Live',
-    verb: 'Live for real users',
-    icon: Globe,
     caption: 'The result is a working product that people open and use, like the Air India ops portal and the RIDE dispatch platform.',
     tags: ['10+ projects shipped'],
     Scene: LiveScene,
@@ -370,82 +353,18 @@ export function ManifestoSection() {
 
   // With reduced motion nothing plays: show the finished pipeline
   const shownActive = reduceMotion ? STAGES.length - 1 : active;
-  const stage = STAGES[shownActive];
-  const travel = shownActive === 0 ? 0.6 : TRAVEL_S;
 
   return (
     <MotionConfig reducedMotion="user">
-      <section aria-labelledby="manifesto-heading" className="relative py-20 md:py-28">
+      <section aria-labelledby="manifesto-heading" className="relative pb-28 pt-20 md:pb-40 md:pt-28">
         <div className="container-custom">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, ease: EASE }}
-            className="mb-12 space-y-4 text-center"
-          >
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1 font-mono text-xs font-semibold text-accent">
-              {'// how I build'}
-            </div>
-            <h2 id="manifesto-heading" className="text-3xl font-extrabold tracking-tight md:text-4xl">
-              From first commit to <span className="gradient-text">live on the web</span>
-            </h2>
-            <p className="mx-auto max-w-2xl text-sm leading-relaxed text-muted-foreground md:text-base">
-              10+ projects shipped across web, mobile and Odoo. Watch one idea move through every step on its way to real users.
-            </p>
-          </motion.div>
+          <SectionHeading id="manifesto-heading" title="From first commit to live on the web">Watch one idea move through every step on its way to real users.</SectionHeading>
 
           <div ref={sectionRef}>
-            {/* Desktop: a packet travels along the line from the first commit to live */}
-            <div className="relative mb-6 hidden lg:block" aria-hidden="true">
-              <div className="absolute left-[10%] right-[10%] top-[22px] h-px bg-border/70">
-                <motion.div
-                  animate={{ width: `${shownActive * 25}%` }}
-                  transition={{ duration: travel, ease: [0.65, 0, 0.35, 1] }}
-                  className="absolute left-0 top-1/2 h-[2px] -translate-y-1/2 bg-gradient-to-r from-primary via-accent to-emerald-400 shadow-[0_0_10px] shadow-accent/60"
-                />
-              </div>
-              <motion.div
-                animate={{ left: `${10 + shownActive * 20}%` }}
-                transition={{ duration: travel, ease: [0.65, 0, 0.35, 1] }}
-                className="pointer-events-none absolute top-[22px] z-0 -translate-x-1/2 -translate-y-1/2"
-              >
-                <span className="absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md border border-accent/40 bg-background/90 px-2 py-0.5 font-mono text-[10px] text-accent">
-                  {stage.token}
-                </span>
-                <span className="block size-3 rounded-full bg-accent shadow-[0_0_16px_4px] shadow-accent/70" />
-              </motion.div>
-              <div className="grid grid-cols-5 gap-3">
-                {STAGES.map((s, i) => {
-                  const Icon = s.icon;
-                  const isActive = i === shownActive;
-                  const isDone = i < shownActive;
-                  return (
-                    <div key={s.id} className="relative z-10 flex justify-center">
-                      <motion.span
-                        animate={{ scale: isActive ? 1.12 : 1 }}
-                        transition={{ delay: isActive ? travel * 0.8 : 0, type: 'spring', stiffness: 300, damping: 18 }}
-                        className={cn(
-                          'relative flex size-11 items-center justify-center rounded-full border bg-card transition-colors duration-300',
-                          isActive && 'border-primary text-primary shadow-[0_0_22px] shadow-primary/50',
-                          isDone && 'border-emerald-400/60 text-emerald-400',
-                          !isActive && !isDone && 'border-border text-muted-foreground'
-                        )}
-                      >
-                        {isActive && <span className="absolute inset-0 animate-ping rounded-full border border-primary/50" />}
-                        {isDone ? <Check className="size-5" /> : <Icon className="size-5" />}
-                      </motion.span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
             {/* All steps on screen at once. They light up one after another; finished ones stay filled in. */}
-            <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 lg:gap-3">
+            <ol className="grid gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-5 lg:gap-5">
               {STAGES.map((s, i) => {
                 const mode: StageMode = i < shownActive ? 'done' : i === shownActive ? 'active' : 'idle';
-                const Icon = s.icon;
                 return (
                   <motion.li
                     key={s.id}
@@ -460,55 +379,28 @@ export function ManifestoSection() {
                       onClick={() => setActive(i)}
                       aria-current={mode === 'active' ? 'step' : undefined}
                       className={cn(
-                        'flex h-full w-full cursor-pointer flex-col gap-3 rounded-2xl border bg-card/80 p-3 text-left transition-all duration-500',
-                        mode === 'active' && '-translate-y-1 border-primary/70 shadow-[0_0_40px_-10px] shadow-primary/60',
-                        mode === 'done' && 'border-emerald-400/30',
-                        mode === 'idle' && 'border-border/50 opacity-50'
+                        'flex h-full w-full cursor-pointer flex-col gap-4 rounded-2xl text-left outline-none transition-[transform,opacity] duration-500 focus-visible:ring-2 focus-visible:ring-primary',
+                        mode === 'active' && 'lg:-translate-y-3',
+                        mode === 'idle' && 'opacity-55'
                       )}
                     >
-                      <div className="flex items-center gap-2.5">
-                        <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg border', mode === 'done' ? 'border-emerald-400/40 text-emerald-400' : 'border-primary/30 bg-primary/10 text-primary')}>
-                          <Icon className="size-4" />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block font-mono text-[10px] tracking-[0.18em] text-muted-foreground">STEP {String(i + 1).padStart(2, '0')}</span>
-                          <span className="block truncate text-sm font-bold tracking-tight">{s.label}</span>
-                        </span>
-                        {mode === 'done' && <Check className="size-4 shrink-0 text-emerald-400" />}
-                        {mode === 'active' && <span className="size-2 shrink-0 animate-pulse rounded-full bg-accent shadow-[0_0_8px] shadow-accent" />}
-                      </div>
+                      {/* The word fills with liquid while its step plays, and stays full afterwards */}
+                      <span className={cn('liquid-word', mode !== 'idle' && 'is-full', mode === 'active' && 'is-filling')} style={{ transitionDuration: `${mode === 'active' ? STAGE_MS - 600 : 500}ms` }}>
+                        {s.label}
+                      </span>
 
                       <div className="h-64">
                         <s.Scene mode={mode} />
                       </div>
 
-                      <p className="text-xs leading-relaxed text-muted-foreground">{s.caption}</p>
-                      <ul className="mt-auto flex flex-wrap gap-1.5">
-                        {s.tags.map((tag) => (
-                          <li key={tag} className="rounded-md border border-border/60 bg-secondary/50 px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
-                            {tag}
-                          </li>
-                        ))}
-                      </ul>
+                      <p className="text-sm leading-relaxed text-muted-foreground">{s.caption}</p>
+                      <p className="mt-auto text-sm font-semibold">{s.tags.join(', ')}</p>
                     </button>
                   </motion.li>
                 );
               })}
             </ol>
 
-            {/* CI-style status strip that follows the pipeline */}
-            <div className="mx-auto mt-10 flex max-w-fit flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-full border border-border/60 bg-card/75 px-5 py-2.5 font-mono text-xs text-muted-foreground">
-              <span className="flex items-center gap-1.5">
-                <span className={cn('size-2 rounded-full', shownActive === STAGES.length - 1 ? 'bg-emerald-400 shadow-[0_0_8px] shadow-emerald-400' : 'animate-pulse bg-amber-400')} />
-                {shownActive === STAGES.length - 1 ? 'pipeline passed' : 'pipeline running'}
-              </span>
-              <span className="hidden text-border sm:inline">|</span>
-              {STAGES.map((s, i) => (
-                <span key={s.id} className={cn(i <= shownActive ? 'text-foreground' : 'text-muted-foreground/50')}>
-                  {s.label.toLowerCase()} {i < shownActive || shownActive === STAGES.length - 1 ? '✓' : i === shownActive ? '…' : ''}
-                </span>
-              ))}
-            </div>
           </div>
         </div>
       </section>

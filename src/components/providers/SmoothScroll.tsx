@@ -15,12 +15,12 @@ export function SmoothScroll() {
     if (!wantsSmoothScroll) return;
 
     const lenis = new Lenis({
-      duration: 1.1,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      // Close behind the wheel: enough to smooth its steps, not enough to feel like drag
+      lerp: 0.17,
       orientation: 'vertical',
       gestureOrientation: 'vertical',
       smoothWheel: true,
-      wheelMultiplier: 0.9,
+      wheelMultiplier: 1,
       touchMultiplier: 1.5,
     });
 

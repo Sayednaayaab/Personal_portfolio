@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
+import { signal } from '@/lib/signal';
 
 /** Runs once: both particles trace the letters, meet, flash, and the colour stays */
 const TRAVEL_MS = 2300;
@@ -10,10 +11,10 @@ const FIRST_RUN_DELAY_MS = 1500;
 /** Letters are traced from a bitmap this many times larger than on screen */
 const RASTER_SCALE = 4;
 
-const CYAN = 'hsl(190 100% 60%)';
-const CYAN_HEAD = 'hsl(186 100% 88%)';
-const VIOLET = 'hsl(292 100% 66%)';
-const VIOLET_HEAD = 'hsl(300 100% 90%)';
+const FIRST = () => signal(100, 57);
+const FIRST_HEAD = () => signal(100, 90);
+const VIOLET = 'hsl(150 25% 84%)';
+const VIOLET_HEAD = 'hsl(150 40% 95%)';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 type Pt = [number, number];
@@ -187,8 +188,8 @@ export function NeonLogoText({ text }: { text: string }) {
       el('feMergeNode', { in: 'SourceGraphic' }, merge);
       // Final colour of the whole word: cyan on the left blending into violet on the right
       const gradient = el('linearGradient', { id: `${uid}-final`, x1: 0, x2: 1, y1: 0, y2: 0 }, defs);
-      el('stop', { offset: '0%', 'stop-color': CYAN }, gradient);
-      el('stop', { offset: '40%', 'stop-color': CYAN }, gradient);
+      el('stop', { offset: '0%', 'stop-color': FIRST() }, gradient);
+      el('stop', { offset: '40%', 'stop-color': FIRST() }, gradient);
       el('stop', { offset: '60%', 'stop-color': VIOLET }, gradient);
       el('stop', { offset: '100%', 'stop-color': VIOLET }, gradient);
 
@@ -217,7 +218,7 @@ export function NeonLogoText({ text }: { text: string }) {
         el('circle', { r, fill: '#ffffff' }, particle);
         return { runs, total: runs.reduce((sum, run) => sum + run.length, 0), particle };
       };
-      sides = [makeSide(leftPaths, CYAN, CYAN_HEAD), makeSide(rightPaths, VIOLET, VIOLET_HEAD)];
+      sides = [makeSide(leftPaths, FIRST(), FIRST_HEAD()), makeSide(rightPaths, VIOLET, VIOLET_HEAD)];
 
       // After the collision: the whole word settles into its colour, under a brief white flash.
       // Both are clipped to the letters.

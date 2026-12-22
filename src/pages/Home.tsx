@@ -8,6 +8,7 @@ const ManifestoSection = lazy(() => import('@/components/portfolio/ManifestoSect
 const SkillsSection = lazy(() => import('@/components/portfolio/SkillsSection').then((m) => ({ default: m.SkillsSection })));
 const AboutSection = lazy(() => import('@/components/portfolio/AboutSection').then((m) => ({ default: m.AboutSection })));
 const ContactSection = lazy(() => import('@/components/portfolio/ContactSection').then((m) => ({ default: m.ContactSection })));
+import { LiquidEdge } from '@/components/ui/LiquidEdge';
 import { SEOHead } from '@/components/seo/SEOHead';
 import { developerInfo } from '@/data/developer';
 import { usePauseOffscreenAnimations } from '@/hooks/usePauseOffscreenAnimations';
@@ -25,11 +26,16 @@ export default function Home() {
         <Hero />
         <Suspense fallback={<div className="min-h-screen" />}>
           <ProjectsSection />
+          <LiquidEdge className="text-[hsl(165_14%_87%)]" />
           <ExperienceSection />
+          <LiquidEdge className="text-background" />
           <ManifestoSection />
           <SkillsSection />
+          <LiquidEdge className="text-[hsl(165_14%_87%)]" />
           <AboutSection />
+          <LiquidEdge className="text-primary" />
           <ContactSection />
+          <LiquidEdge className="text-background" />
         </Suspense>
       </div>
     </>

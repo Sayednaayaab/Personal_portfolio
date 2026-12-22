@@ -1,263 +1,189 @@
-import { AnimatePresence, animate, motion, useInView, useReducedMotion } from 'framer-motion';
-import { useRef, useState, useEffect } from 'react';
-import { Download, MapPin, GraduationCap, Clock, Hammer, Building2, Coffee, type LucideIcon } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { motion, useInView } from 'framer-motion';
+import { Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { JetIcon } from '@/components/ui/JetIcon';
+import { SectionHeading } from '@/components/ui/SectionHeading';
 import { developerInfo, projects } from '@/data/developer';
-import { experienceSince, useToday } from '@/lib/experience';
+import { formatDuration, formatMonthYear, useToday } from '@/lib/experience';
+import { cn } from '@/lib/utils';
 
+const EASE = [0.16, 1, 0.3, 1] as const;
+const { availability } = developerInfo;
 const companyProjectCount = projects.filter((p) => p.professional).length;
 const liveProductCount = projects.filter((p) => p.liveUrl).length;
-const { availability } = developerInfo;
 
 const formatIST = () =>
-  new Date().toLocaleTimeString('en-US', {
-    timeZone: 'Asia/Kolkata',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: true,
-  });
+  new Date().toLocaleTimeString('en-US', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
 
-/**
- * Ticking clock in its own component, so only this text re-renders each second
- * (not the whole About section and its animations). Pauses while off screen.
- */
+/** Ticking clock in its own component, so only this text re-renders each second. Pauses off screen. */
 function LocalClock() {
   const ref = useRef<HTMLSpanElement>(null);
   const [time, setTime] = useState(formatIST);
-
   useEffect(() => {
     let interval: ReturnType<typeof setInterval> | undefined;
-    const start = () => {
-      if (interval) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      clearInterval(interval);
+      if (!entry.isIntersecting) return;
       setTime(formatIST());
       interval = setInterval(() => setTime(formatIST()), 1000);
-    };
-    const stop = () => {
-      clearInterval(interval);
-      interval = undefined;
-    };
-    const observer = new IntersectionObserver(([entry]) => (entry.isIntersecting ? start() : stop()));
+    });
     if (ref.current) observer.observe(ref.current);
     return () => {
-      stop();
+      clearInterval(interval);
       observer.disconnect();
     };
   }, []);
-
-  return <span ref={ref}>{time}</span>;
+  return <span ref={ref} className="tabular-nums">{time}</span>;
 }
 
-/** Counts up to `value` once `start` is true */
-function CountUp({ value, suffix = '', start }: { value: number; suffix?: string; start: boolean }) {
-  const reduce = useReducedMotion();
-  const [shown, setShown] = useState(reduce ? value : 0);
-  useEffect(() => {
-    if (!start || reduce) return;
-    const controls = animate(0, value, { duration: 1.4, ease: [0.22, 1, 0.36, 1], onUpdate: (v) => setShown(Math.round(v)) });
-    return () => controls.stop();
-  }, [start, value, reduce]);
+/** Fine engraved rosette, like the security print on a real document */
+function Rosette({ className }: { className?: string }) {
   return (
-    <>
-      {shown}
-      {suffix}
-    </>
+    <svg viewBox="-100 -100 200 200" className={cn('pointer-events-none rosette absolute', className)} fill="none" stroke="currentColor" strokeWidth="0.45" aria-hidden="true">
+      <g>
+        {Array.from({ length: 30 }, (_, i) => (
+          <ellipse key={i} rx="96" ry="38" transform={`rotate(${i * 6})`} />
+        ))}
+      </g>
+    </svg>
   );
 }
 
-/** One quick fact at a time instead of a block of text */
-function FactTicker({ facts }: { facts: string[] }) {
-  const reduce = useReducedMotion();
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    if (reduce || facts.length < 2) return;
-    const timer = setInterval(() => setI((n) => (n + 1) % facts.length), 4200);
-    return () => clearInterval(timer);
-  }, [reduce, facts.length]);
-  return (
-    <div className="flex items-start gap-3 rounded-2xl border border-border/50 bg-secondary/50 p-4">
-      <Coffee className="mt-0.5 size-4 shrink-0 text-accent" />
-      <div className="relative min-h-[2.75rem] flex-1">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.p
-            key={i}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.3 }}
-            className="text-xs leading-relaxed text-muted-foreground md:text-sm"
-          >
-            {facts[i]}
-          </motion.p>
-        </AnimatePresence>
-      </div>
-      <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
-        {i + 1}/{facts.length}
-      </span>
-    </div>
-  );
-}
-
-interface SpokeProps {
-  icon: LucideIcon;
-  label: string;
-  title: string;
-  detail: string;
-  delay: number;
+interface StampProps {
+  children: ReactNode;
   show: boolean;
+  delay: number;
+  tilt: number;
+  round?: boolean;
+  className?: string;
 }
 
-function Spoke({ icon: Icon, label, title, detail, delay, show }: SpokeProps) {
+/** Comes down hard, one after another */
+function Stamp({ children, show, delay, tilt, round, className }: StampProps) {
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.9 }}
-      animate={show ? { opacity: 1, scale: 1 } : {}}
-      transition={{ delay, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-      className="rounded-2xl border border-border/70 bg-background/60 p-3 transition-colors hover:border-primary/50"
+      initial={{ opacity: 0, scale: 2.6, rotate: tilt + 14 }}
+      animate={show ? { opacity: 0.92, scale: 1, rotate: tilt } : {}}
+      transition={{ delay, duration: 0.26, ease: [0.6, 0, 0.9, 0.4] }}
+      className={cn(
+        'flex flex-col items-center justify-center border-[3px] border-current text-center leading-tight outline outline-1 -outline-offset-[7px] outline-current mix-blend-multiply',
+        round ? 'aspect-square rounded-full p-4' : 'rounded-lg px-5 py-3.5',
+        className
+      )}
     >
-      <div className="mb-1.5 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-primary">
-        <Icon className="size-3.5" />
-        {label}
-      </div>
-      <div className="text-sm font-bold leading-tight">{title}</div>
-      <div className="mt-0.5 text-[11px] leading-snug text-muted-foreground">{detail}</div>
+      {children}
     </motion.div>
   );
 }
 
-// Lines from the centre (50,50) to the four corner nodes of the profile diagram
-const SPOKES = ['M50 50 L16 24', 'M50 50 L84 24', 'M50 50 L16 76', 'M50 50 L84 76'];
+const pad = (text: string) => text.toUpperCase().replace(/[^A-Z0-9]/g, '<').padEnd(44, '<').slice(0, 44);
+const page = 'relative overflow-hidden bg-[hsl(150_28%_95%)] shadow-[0_34px_60px_-12px_rgba(10,22,17,0.35)]';
 
+/** About me as a passport: it opens, then gets stamped */
 export function AboutSection() {
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: '-80px' });
+  const ref = useRef<HTMLDivElement>(null);
+  const open = useInView(ref, { once: true, margin: '-30% 0px' });
   const today = useToday();
-  const experience = experienceSince(developerInfo.careerStart, today);
   const edu = developerInfo.education[0];
+  const served = formatDuration(developerInfo.careerStart, today);
+
+  const fields: [string, ReactNode][] = [
+    ['Name', developerInfo.name],
+    ['Works as', developerInfo.title],
+    ['Based in', 'Hubli, Karnataka'],
+    ['Studied', `B.E. Computer Science, ${edu.year}`],
+    ['Builds for', 'Aviation, logistics, business chat'],
+    ['Local time', <LocalClock key="clock" />],
+  ];
 
   return (
-    <section id="about" className="section-padding relative overflow-hidden" ref={ref}>
+    <section id="about" className="mist section-padding relative overflow-hidden">
       <div className="container-custom">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          className="mb-12 space-y-4 text-center"
-        >
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
-            Overview
-          </div>
-          <h2 className="text-4xl font-extrabold tracking-tight md:text-5xl">
-            About <span className="gradient-text">Me</span>
-          </h2>
-          <p className="mx-auto max-w-2xl text-base leading-relaxed text-muted-foreground md:text-lg">
-            Full-stack and mobile developer who writes clean code and ships products people actually use.
-          </p>
-        </motion.div>
+        <SectionHeading title="About me">I like understanding the problem first, then writing the clean, reliable software that solves it.</SectionHeading>
 
-        <div className="mx-auto grid max-w-5xl gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-          {/* Left: who I am, drawn as a small profile graph */}
+        <div ref={ref} className="[perspective:2400px]">
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={isInView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.6, delay: 0.1 }}
-            className="space-y-5 rounded-3xl border border-border/80 bg-card p-5 shadow-md sm:p-6"
+            initial={{ rotateX: 24, y: 60 }}
+            animate={open ? { rotateX: 0, y: 0 } : {}}
+            transition={{ duration: 1.5, ease: EASE }}
+            className="relative grid will-change-transform [transform-style:preserve-3d] lg:grid-cols-2"
           >
-            <p className="text-sm leading-relaxed text-muted-foreground md:text-base">
-              I'm a Software Developer in Hubli and a 2026 Computer Science graduate. I build Odoo-backed web and mobile products, from Flutter apps to React portals, for teams in aviation, logistics and business communication.
-            </p>
+            {/* Left page. On large screens it is the inside of the cover, swinging open from the right page. */}
+            <div className={cn('passport-cover relative z-10 min-h-[33rem]', open && 'passport-open')}>
+              <div className={cn(page, 'h-full rounded-t-3xl p-6 [backface-visibility:hidden] md:p-9 lg:rounded-l-3xl lg:rounded-tr-none')}>
+                <Rosette className="-bottom-24 -left-20 w-[30rem] text-[hsl(155_60%_24%)] opacity-20" />
+                <p className="relative max-w-[52ch] text-base leading-relaxed text-[hsl(155_20%_20%)] md:text-lg">
+                  I'm a software developer in Hubli and a {developerInfo.graduationYear} computer science graduate. I build Odoo-backed web and mobile products, from Flutter apps to React portals, for teams in aviation, logistics and business communication.
+                </p>
+                <div className="relative mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-4 md:gap-x-7">
+                  <Stamp show={open} delay={1.5} tilt={-9} round className="w-40 text-[hsl(var(--signal-h)_90%_36%)] md:w-44">
+                    <JetIcon className="mb-1 size-8 -rotate-45" />
+                    <span className="text-base font-extrabold">Geelani</span>
+                    <span className="text-xs font-semibold">Hubli, {formatMonthYear(developerInfo.careerStart)}</span>
+                    <span className="text-xs font-semibold">{served} and counting</span>
+                  </Stamp>
+                  <Stamp show={open} delay={1.85} tilt={6} className="text-[hsl(155_60%_24%)]">
+                    <span className="text-5xl font-extrabold [font-stretch:120%]">{developerInfo.projectsCompleted}+</span>
+                    <span className="text-sm font-bold">projects built</span>
+                  </Stamp>
+                  <Stamp show={open} delay={2.2} tilt={-5} className="text-[hsl(155_40%_12%)]">
+                    <span className="text-lg font-extrabold">{companyProjectCount} company projects</span>
+                    <span className="text-sm font-semibold">{liveProductCount} live demos</span>
+                  </Stamp>
+                  {availability.open && (
+                    <Stamp show={open} delay={2.6} tilt={4} className="border-4 text-[hsl(var(--signal-h)_90%_36%)]">
+                      <span className="text-xl font-extrabold [font-stretch:115%] md:text-2xl">{availability.label}</span>
+                    </Stamp>
+                  )}
+                </div>
+              </div>
+              {/* Outside of the cover, seen while it is closed */}
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 hidden flex-col items-center justify-center gap-6 overflow-hidden rounded-r-3xl bg-[hsl(155_38%_9%)] text-[var(--signal)] [backface-visibility:hidden] [transform:rotateY(180deg)] lg:flex"
+              >
+                <Rosette className="w-[26rem] opacity-40" />
+                <JetIcon className="relative size-28 -rotate-45" />
+                <span className="relative text-3xl font-extrabold [font-stretch:125%]">Sayed Mirchoni</span>
+              </div>
+            </div>
 
-            <div className="relative">
-              {/* Spokes grow from the centre to each fact */}
-              <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 hidden h-full w-full sm:block" aria-hidden="true">
-                {SPOKES.map((d, i) => (
-                  <motion.path
-                    key={d}
-                    d={d}
-                    fill="none"
-                    stroke="var(--primary)"
-                    strokeOpacity="0.5"
-                    strokeWidth="1"
-                    strokeDasharray="3 3"
-                    vectorEffect="non-scaling-stroke"
-                    initial={{ pathLength: 0 }}
-                    animate={isInView ? { pathLength: 1 } : {}}
-                    transition={{ duration: 0.7, delay: 0.5 + i * 0.12 }}
-                  />
+            {/* Right page: the details */}
+            <div className={cn(page, 'flex flex-col rounded-b-3xl border-t-2 border-dashed border-[hsl(158_12%_74%)] lg:rounded-r-3xl lg:rounded-bl-none lg:border-l-2 lg:border-t-0')}>
+              <Rosette className="-right-24 -top-24 w-[30rem] text-[hsl(var(--signal-h)_90%_36%)] opacity-[0.13]" />
+              <div className="relative grid flex-1 gap-6 p-6 sm:grid-cols-[minmax(0,13.5rem)_1fr] md:gap-8 md:p-9">
+                <div className="relative aspect-[4/5] w-44 self-start overflow-hidden rounded-xl bg-cover bg-center sm:w-full" style={{ backgroundImage: 'url(/misty-hills.webp)' }}>
+                  <img src="/sayed-cutout.webp" alt="Sayed Mirchoni in profile" loading="lazy" className="absolute left-[-42%] top-[-3%] w-[205%] max-w-none" />
+                </div>
+                <dl className="grid content-start gap-x-4 gap-y-3.5">
+                  {fields.map(([label, value], i) => (
+                    <motion.div key={label} initial={{ opacity: 0, x: 20 }} animate={open ? { opacity: 1, x: 0 } : {}} transition={{ delay: 0.7 + i * 0.08, duration: 0.7, ease: EASE }}>
+                      <dt className="text-sm text-[hsl(155_14%_34%)]">{label}</dt>
+                      <dd className="text-lg font-bold leading-snug">{value}</dd>
+                    </motion.div>
+                  ))}
+                </dl>
+              </div>
+              <div aria-hidden="true" className="relative overflow-hidden border-t border-[hsl(158_12%_74%)] bg-[hsl(155_20%_90%)] px-6 py-4 font-mono text-[clamp(0.5rem,2.55vw,1.1rem)] leading-relaxed tracking-[0.06em] md:px-9 lg:text-[clamp(0.6rem,1.36vw,1.08rem)]">
+                {[pad('P<SAYED<<MIRCHONI'), pad(`FULLSTACK<MOBILE<<HUBLI<KA<<${developerInfo.graduationYear}`)].map((line, i) => (
+                  <span key={i} className={cn('mrz block w-fit whitespace-pre', open && 'mrz-on')} style={{ transitionDelay: `${1.2 + i * 0.9}s` }}>
+                    {line}
+                  </span>
                 ))}
-              </svg>
-              <div className="relative grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:grid-rows-2 sm:gap-x-4 sm:gap-y-8">
-                <Spoke icon={GraduationCap} label="Studied" title="B.E. Computer Science" detail={`${edu.focus}, ${edu.year}`} delay={0.7} show={isInView} />
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.6 }}
-                  animate={isInView ? { opacity: 1, scale: 1 } : {}}
-                  transition={{ type: 'spring', stiffness: 220, damping: 16, delay: 0.4 }}
-                  className="relative hidden size-20 place-self-center items-center justify-center self-center rounded-full border border-primary/60 bg-card shadow-[0_0_30px_-4px] shadow-primary/60 sm:row-span-2 sm:flex"
-                >
-                  <span className="absolute inset-0 animate-ping rounded-full border border-primary/30 [animation-duration:3s]" />
-                  <span className="gradient-text text-xl font-black tracking-tighter">SM</span>
-                </motion.div>
-                <Spoke icon={Hammer} label="Builds" title="Web & mobile apps" detail="Flutter, React, Odoo, Django" delay={0.8} show={isInView} />
-                <Spoke icon={MapPin} label="Based in" title="Hubli, Karnataka" detail="India (UTC+5:30)" delay={0.9} show={isInView} />
-                <Spoke icon={Building2} label="For" title="Aviation & logistics" detail="Air India, fleet and chat products" delay={1.0} show={isInView} />
               </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-4">
-              <FactTicker facts={developerInfo.funFacts} />
             </div>
           </motion.div>
+        </div>
 
-          {/* Right: live status, numbers and the resume */}
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={isInView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.6, delay: 0.25 }}
-            className="flex flex-col gap-4 rounded-3xl border border-border/80 bg-card p-5 shadow-md sm:p-6"
-          >
-            <div className="flex items-center justify-between rounded-2xl border border-border/50 bg-secondary/60 p-4">
-              <div>
-                <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                  <Clock className="size-3.5 text-accent" /> Local time (IST)
-                </div>
-                <div className="mt-1 font-mono text-2xl font-extrabold tracking-tight">
-                  <LocalClock />
-                </div>
-              </div>
-              <div className="flex items-center gap-2 text-right">
-                <span className="relative flex h-2.5 w-2.5">
-                  {availability.open && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />}
-                  <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${availability.open ? 'bg-emerald-500' : 'bg-muted-foreground'}`} />
-                </span>
-                <span className={`max-w-[7rem] text-xs font-semibold leading-tight ${availability.open ? 'text-emerald-500' : 'text-muted-foreground'}`}>
-                  {availability.label}
-                </span>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                { node: <CountUp value={developerInfo.projectsCompleted} suffix="+" start={isInView} />, label: 'Projects built', tone: 'gradient-text' },
-                { node: <CountUp value={companyProjectCount} start={isInView} />, label: 'Company projects', tone: 'text-accent' },
-                { node: <CountUp value={liveProductCount} start={isInView} />, label: 'Live demos', tone: 'text-emerald-500' },
-                { node: experience.value, label: experience.label, tone: 'text-primary' },
-              ].map((stat) => (
-                <div key={stat.label} className="rounded-2xl border border-border/40 bg-secondary/50 p-3 text-center">
-                  <div className={`text-2xl font-bold tabular-nums ${stat.tone}`}>{stat.node}</div>
-                  <div className="mt-0.5 text-[11px] font-medium text-muted-foreground">{stat.label}</div>
-                </div>
-              ))}
-            </div>
-
-            <p className="text-xs leading-relaxed text-muted-foreground">{availability.note}</p>
-
-            <Button asChild size="sm" className="mt-auto rounded-xl">
-              <a href={developerInfo.resumeUrl} download="Sayed_Mirchoni_Resume.pdf">
-                <Download className="mr-2 size-4" />
-                Download Resume
-              </a>
-            </Button>
-          </motion.div>
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-6">
+          <p className="max-w-[48ch] text-base text-muted-foreground md:text-lg">{availability.note}</p>
+          <Button asChild size="lg" className="h-12 rounded-full px-6 text-base font-semibold">
+            <a href={developerInfo.resumeUrl} download="Sayed_Mirchoni_Resume.pdf">
+              <Download className="size-4" />
+              Download résumé
+            </a>
+          </Button>
         </div>
       </div>
     </section>

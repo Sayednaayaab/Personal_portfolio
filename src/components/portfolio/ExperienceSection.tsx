@@ -1,176 +1,200 @@
-import { useRef } from 'react';
-import { motion, useInView } from 'framer-motion';
-import { ArrowUpRight, Briefcase, GraduationCap, MapPin, Rocket, type LucideIcon } from 'lucide-react';
-import { developerInfo, projects } from '@/data/developer';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring } from 'framer-motion';
+import { ArrowUpRight } from 'lucide-react';
+import { developerInfo, projects, type Project } from '@/data/developer';
+import { JetIcon } from '@/components/ui/JetIcon';
+import { SectionHeading } from '@/components/ui/SectionHeading';
 import { OPEN_PROJECT_EVENT } from '@/lib/events';
-import { scrollToId } from '@/lib/smoothScroll';
 import { formatDuration, formatMonthYear, useToday } from '@/lib/experience';
+import { scrollToId } from '@/lib/smoothScroll';
+import { movedByHand } from '@/lib/pointer';
 import { cn } from '@/lib/utils';
 
-const EASE = [0.22, 1, 0.36, 1] as const;
+const EASE = [0.16, 1, 0.3, 1] as const;
 
-/** Curved connector from the role node (left) to each project node (right), drawn when scrolled into view */
-const BRANCHES = [
-  { id: 'a', d: 'M0 50 C 45 50, 55 16, 100 16' },
-  { id: 'b', d: 'M0 50 C 45 50, 55 50, 100 50' },
-  { id: 'c', d: 'M0 50 C 45 50, 55 84, 100 84' },
-];
+/** The climb: height of the flight path (0 top, 1 bottom of the chart) at `u` across the screen */
+function altitude(u: number) {
+  const t = Math.min(1, Math.max(0, (u - 0.1) / 0.84));
+  return 0.95 - 0.62 * t * t * t * (t * (t * 6 - 15) + 10);
+}
+
+/** One shipped project as a boarding pass that tilts towards the cursor */
+function BoardingPass({ project, line, index, onOpen }: { project: Project; line: string; index: number; onOpen: () => void }) {
+  const tilt = (e: PointerEvent<HTMLButtonElement>) => {
+    if (!movedByHand(e)) return;
+    const box = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - box.left) / box.width - 0.5;
+    const y = (e.clientY - box.top) / box.height - 0.5;
+    e.currentTarget.style.transform = `perspective(900px) rotateX(${-y * 12}deg) rotateY(${x * 14}deg) translateY(-6px)`;
+  };
+  return (
+    <motion.li
+      initial={{ opacity: 0, y: 90, rotate: index * 4 - 4 }}
+      whileInView={{ opacity: 1, y: 0, rotate: 0 }}
+      viewport={{ once: true, margin: '-40px' }}
+      transition={{ duration: 0.8, delay: index * 0.1, ease: EASE }}
+      className="will-change-transform"
+    >
+      <button
+        type="button"
+        onClick={onOpen}
+        onPointerMove={tilt}
+        onPointerLeave={(e) => (e.currentTarget.style.transform = '')}
+        className="boarding-pass group flex h-full w-full cursor-pointer flex-col bg-[hsl(150_25%_96%)] text-left text-[hsl(155_40%_9%)] outline-none transition-transform duration-150 ease-out focus-visible:ring-4 focus-visible:ring-[hsl(155_40%_9%)]"
+      >
+        <span className="flex flex-1 flex-col gap-3 p-5 pb-6">
+          <span className="flex items-center justify-between text-sm font-semibold text-[hsl(var(--signal-h)_90%_36%)]">
+            {project.category}
+            <JetIcon className="size-7 transition-transform duration-300 ease-out group-hover:translate-x-2 group-hover:-rotate-12" />
+          </span>
+          <span className="text-xl font-extrabold leading-tight [font-stretch:115%]">{project.title}</span>
+          <span className="text-sm leading-relaxed text-[hsl(155_14%_30%)]">{line}</span>
+        </span>
+        <span className="flex h-[72px] items-center justify-between gap-4 border-t-2 border-dashed border-[hsl(158_12%_74%)] px-5">
+          <span className="truncate text-sm text-[hsl(155_14%_30%)]">{project.techStack.slice(0, 3).join(', ')}</span>
+          <span className="flex shrink-0 items-center gap-1 text-sm font-bold">
+            Open
+            <ArrowUpRight className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+          </span>
+        </span>
+      </button>
+    </motion.li>
+  );
+}
 
 export function ExperienceSection() {
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: '-80px' });
   const today = useToday();
+  const reduce = useReducedMotion();
+  const fieldRef = useRef<HTMLDivElement>(null);
+  const chartRef = useRef<HTMLDivElement>(null);
+  const jetRef = useRef<HTMLDivElement>(null);
+  const coverRef = useRef<HTMLDivElement>(null);
+  const uncoverRef = useRef<HTMLDivElement>(null);
+  const frontRef = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0, chart: 0 });
+  const [reached, setReached] = useState(0);
 
   const role = developerInfo.experiences.find((e) => e.current) ?? developerInfo.experiences[0];
-  const companyProjects = projects.filter((p) => p.professional).slice(0, 3);
+  const shipped = role.achievements.flatMap((a) => {
+    const project = projects.find((p) => p.id === a.projectId);
+    return project ? [{ project, line: a.text }] : [];
+  });
+
+  const stops = [
+    { at: 0.1, when: String(developerInfo.graduationYear - 4), title: 'B.E. starts' },
+    { at: 0.36, when: String(developerInfo.graduationYear), title: 'Graduated in computer science' },
+    { at: 0.62, when: formatMonthYear(developerInfo.careerStart), title: 'Joined Geelani' },
+    { at: 0.87, when: 'Today', title: `${formatDuration(developerInfo.careerStart, today)} in` },
+  ];
+
+  useEffect(() => {
+    const field = fieldRef.current!;
+    const measure = () => setSize({ w: field.clientWidth, h: field.clientHeight, chart: chartRef.current!.clientHeight });
+    const ro = new ResizeObserver(measure);
+    ro.observe(field);
+    return () => ro.disconnect();
+  }, []);
+
+  // Scrolling flies the jet; the spring gives it some weight
+  const { scrollYProgress } = useScroll({ target: chartRef, offset: ['start 0.8', 'end 0.6'] });
+  const flight = useSpring(scrollYProgress, { stiffness: 190, damping: 30, mass: 0.5 });
+
+  const place = (p: number) => {
+    const { w, chart } = size;
+    if (!w || !jetRef.current || !coverRef.current || !uncoverRef.current || !frontRef.current) return;
+    const u = -0.06 + (reduce ? 1 : p) * 1.14;
+    const x = u * w;
+    const y = altitude(u) * chart;
+    const angle = (Math.atan2((altitude(u + 0.01) - altitude(u - 0.01)) * chart, 0.02 * w) * 180) / Math.PI;
+    jetRef.current.style.transform = `translate(${x}px, ${y}px) rotate(${angle}deg)`;
+    // The coloured hill is always there. A cover with the empty hill slides off it while its contents
+    // stay put, so scrolling only moves layers and never repaints them.
+    const edge = Math.max(0, x);
+    coverRef.current.style.transform = `translate3d(${edge}px, 0, 0)`;
+    uncoverRef.current.style.transform = `translate3d(${-edge}px, 0, 0)`;
+    frontRef.current.style.transform = `translate3d(${x - 1}px, ${y}px, 0)`;
+    setReached(stops.filter((s) => u >= s.at).length);
+  };
+  useMotionValueEvent(flight, 'change', place);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => place(flight.get()), [size, reduce]);
+
+  const ridge = Array.from({ length: 81 }, (_, i) => `${((i / 80) * size.w).toFixed(1)} ${(altitude(i / 80) * size.chart).toFixed(1)}`).join('L');
+  const hill = `M${ridge}L${size.w} ${size.h}L0 ${size.h}Z`;
 
   const openProject = (id: string) => {
     scrollToId('projects');
     window.dispatchEvent(new CustomEvent(OPEN_PROJECT_EVENT, { detail: id }));
   };
 
-  // The whole career on one line: study, graduate, join, today
-  const milestones: { icon: LucideIcon; when: string; title: string; live?: boolean }[] = [
-    { icon: GraduationCap, when: String(developerInfo.graduationYear - 4), title: 'B.E. starts' },
-    { icon: GraduationCap, when: String(developerInfo.graduationYear), title: 'Graduated, CS' },
-    { icon: Briefcase, when: formatMonthYear(developerInfo.careerStart), title: 'Joined Geelani' },
-    { icon: Rocket, when: 'Today', title: formatDuration(developerInfo.careerStart, today), live: true },
-  ];
-
   return (
-    <section id="experience" className="section-padding relative overflow-hidden" ref={ref}>
+    <section id="experience" className="mist relative overflow-hidden pt-20 md:pt-28 lg:pt-32">
       <div className="container-custom">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.6, ease: EASE }}
-          className="mb-12 space-y-4 text-center"
-        >
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
-            Trajectory
-          </div>
-          <h2 className="text-4xl font-extrabold tracking-tight md:text-5xl">
-            Professional <span className="gradient-text">Journey</span>
-          </h2>
-          <p className="mx-auto max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
-            From classroom to production: the path, and what it has shipped so far.
-          </p>
-        </motion.div>
+        <SectionHeading title="From classroom to control room" className="mb-0 md:mb-0">
+          Four years of study, then straight into airline operations. Scroll to fly the route.
+        </SectionHeading>
+      </div>
 
-        <div className="mx-auto max-w-4xl space-y-8">
-          {/* 1. The path: one line, four stops */}
-          <div className="relative">
-            <div className="absolute inset-x-[12.5%] top-5 h-px bg-border/70" aria-hidden="true">
-              <motion.div
-                initial={{ scaleX: 0 }}
-                animate={isInView ? { scaleX: 1 } : {}}
-                transition={{ duration: 1.6, delay: 0.3, ease: EASE }}
-                className="absolute inset-0 origin-left bg-gradient-to-r from-primary via-accent to-emerald-400 shadow-[0_0_10px] shadow-accent/60"
-              />
+      <div ref={fieldRef} className="relative">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+          <svg className="absolute inset-0 h-full w-full will-change-transform">
+            <path d={hill} className="fill-[var(--signal)]" />
+          </svg>
+          <div ref={coverRef} className="absolute inset-0 overflow-hidden will-change-transform">
+            <div ref={uncoverRef} className="absolute inset-0 bg-background will-change-transform">
+              <svg className="absolute inset-0 h-full w-full">
+                <path d={hill} className="fill-[hsl(160_13%_80%)]" />
+              </svg>
             </div>
-            <ol className="relative grid grid-cols-4">
-              {milestones.map((m, i) => {
-                const Icon = m.icon;
-                return (
-                  <motion.li
-                    key={m.when}
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={isInView ? { opacity: 1, y: 0 } : {}}
-                    transition={{ duration: 0.5, delay: 0.3 + i * 0.4, ease: EASE }}
-                    className="flex flex-col items-center gap-2 text-center"
-                  >
-                    <span
-                      className={cn(
-                        'relative flex size-10 items-center justify-center rounded-full border bg-card',
-                        m.live ? 'border-emerald-400 text-emerald-400 shadow-[0_0_18px] shadow-emerald-400/50' : 'border-primary/50 text-primary'
-                      )}
-                    >
-                      {m.live && <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400/20" />}
-                      <Icon className="relative size-4" />
-                    </span>
-                    <span className="font-mono text-xs font-semibold text-foreground">{m.when}</span>
-                    <span className="text-[11px] leading-tight text-muted-foreground sm:text-xs">{m.title}</span>
-                  </motion.li>
-                );
-              })}
-            </ol>
           </div>
+          <div ref={frontRef} className="absolute left-0 top-0 h-full w-12 overflow-hidden rounded-tr-[48px_140px] will-change-transform">
+            <div className="flood-front" />
+          </div>
+        </div>
 
-          {/* 2. The work: the role branches out into what it shipped */}
-          <div className="relative grid items-center gap-6 rounded-3xl border border-border/70 bg-card/70 p-4 sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(2rem,5rem)_minmax(0,1.25fr)] md:gap-0">
-            {/* Role */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={isInView ? { opacity: 1, scale: 1 } : {}}
-              transition={{ duration: 0.5, delay: 1.7, ease: EASE }}
-              className="relative z-10 space-y-3 rounded-2xl border border-primary/50 bg-card p-4 shadow-[0_0_30px_-10px] shadow-primary/60"
-            >
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-400">
-                <span className="size-1.5 animate-pulse rounded-full bg-emerald-400" /> Current
-              </span>
-              <div>
-                <h3 className="text-lg font-bold leading-tight tracking-tight">{role.role}</h3>
-                <p className="mt-0.5 text-sm font-medium text-accent">{role.organization}</p>
-                <p className="mt-1 flex items-center gap-1 font-mono text-[11px] text-muted-foreground">
-                  <MapPin className="size-3 text-primary" /> {role.location}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-1">
-                {role.skills.slice(0, 7).map((skill) => (
-                  <span key={skill} className="rounded bg-secondary/80 px-1.5 py-0.5 font-mono text-[10px] text-secondary-foreground">
-                    {skill}
+        <div ref={chartRef} className="relative h-[330px] md:h-[clamp(400px,36vw,600px)]">
+          <ol>
+            {stops.map((s, i) => {
+              const on = i < reached;
+              return (
+                <li key={s.when} className="absolute" style={{ left: `${s.at * 100}%`, top: `${altitude(s.at) * 100}%` }}>
+                  <span
+                    className={cn(
+                      'absolute bottom-0 left-0 w-[3px] origin-bottom -translate-x-1/2 rounded-full bg-foreground transition-transform duration-500',
+                      on ? 'scale-y-100' : 'scale-y-0'
+                    )}
+                    style={{ height: 54 }}
+                  />
+                  <span className={cn('absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-foreground transition-colors duration-300', on ? 'bg-foreground' : 'bg-background')} />
+                  <span
+                    className={cn(
+                      'absolute bottom-[62px] block w-[5.4rem] transition-all duration-500 md:w-36 lg:w-52',
+                      i === stops.length - 1 ? 'right-0 translate-x-6 text-right md:translate-x-16' : '-left-4 md:-left-3',
+                      on ? 'opacity-100' : 'translate-y-3 opacity-35'
+                    )}
+                  >
+                    <span className="block text-lg font-extrabold leading-none [font-stretch:120%] md:text-2xl lg:text-4xl">{s.when}</span>
+                    <span className="mt-1.5 block text-xs leading-tight text-muted-foreground md:text-sm lg:text-base">{s.title}</span>
                   </span>
-                ))}
-              </div>
-            </motion.div>
-
-            {/* Connectors (desktop): lines grow from the role to each project */}
-            <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="hidden h-full min-h-[15rem] w-full md:block" aria-hidden="true">
-              {BRANCHES.map((b, i) => (
-                <motion.path
-                  key={b.id}
-                  d={b.d}
-                  fill="none"
-                  stroke="url(#branch-gradient)"
-                  strokeWidth="1.5"
-                  vectorEffect="non-scaling-stroke"
-                  initial={{ pathLength: 0 }}
-                  animate={isInView ? { pathLength: 1 } : {}}
-                  transition={{ duration: 0.8, delay: 2.1 + i * 0.2, ease: EASE }}
-                />
-              ))}
-              <defs>
-                <linearGradient id="branch-gradient" x1="0" x2="1" y1="0" y2="0">
-                  <stop offset="0" stopColor="var(--primary)" />
-                  <stop offset="1" stopColor="var(--accent)" />
-                </linearGradient>
-              </defs>
-            </svg>
-
-            {/* Projects it shipped; each opens its details */}
-            <ul className="relative z-10 space-y-3 md:space-y-4">
-              {companyProjects.map((project, i) => (
-                <motion.li
-                  key={project.id}
-                  initial={{ opacity: 0, x: 16 }}
-                  animate={isInView ? { opacity: 1, x: 0 } : {}}
-                  transition={{ duration: 0.5, delay: 2.4 + i * 0.2, ease: EASE }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => openProject(project.id)}
-                    className="group flex w-full cursor-pointer items-center gap-3 rounded-xl border border-border/70 bg-background/60 px-3 py-2.5 text-left transition-colors hover:border-primary/50"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold group-hover:text-primary">{project.title}</span>
-                      <span className="block truncate font-mono text-[10px] text-muted-foreground">{project.techStack.slice(0, 4).join(' · ')}</span>
-                    </span>
-                    <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary" />
-                  </button>
-                </motion.li>
-              ))}
-            </ul>
+                </li>
+              );
+            })}
+          </ol>
+          <div ref={jetRef} className="pointer-events-none absolute left-0 top-0 z-10">
+            <JetIcon className="size-16 -translate-x-1/2 -translate-y-1/2 text-foreground drop-shadow-[0_14px_10px_rgba(10,22,17,0.3)] md:size-28" />
           </div>
+        </div>
+
+        <div className="container-custom relative pb-28 pt-6 text-[hsl(var(--signal-h)_60%_8%)] md:pb-40 md:pt-10">
+          <div className="mb-8 max-w-3xl">
+            <h3 className="text-[clamp(1.5rem,3vw,2.5rem)] leading-tight">{role.role} at {role.organization}</h3>
+            <p className="mt-2 text-base md:text-lg">{role.location}, since {formatMonthYear(developerInfo.careerStart)}. Three products shipped so far:</p>
+          </div>
+          <ul className="grid gap-5 md:grid-cols-3">
+            {shipped.map(({ project, line }, i) => (
+              <BoardingPass key={project.id} project={project} line={line} index={i} onOpen={() => openProject(project.id)} />
+            ))}
+          </ul>
         </div>
       </div>
     </section>

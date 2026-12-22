@@ -10,7 +10,7 @@ import { LoadingFallback } from "@/components/ui/LoadingFallback";
 import { PageTransition } from "@/components/ui/PageTransition";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Analytics } from "@vercel/analytics/react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence } from "framer-motion";
 import { lazy, Suspense } from "react";
 
 // Code-split route components for better performance
@@ -72,7 +72,7 @@ function App() {
 
   // Safety net in case the preloader never reports completion
   useEffect(() => {
-    const timer = setTimeout(handleComplete, 8000);
+    const timer = setTimeout(handleComplete, 10000);
     return () => clearTimeout(timer);
   }, [handleComplete]);
 
@@ -93,20 +93,11 @@ function App() {
               <SkipToContent />
               <Layout>
                 {isRevealed && (
-                  <motion.div
-                    // The site settles in behind the opening doors
-                    // Transform + opacity only (no filter) so the entrance stays on the GPU
-                    initial={{ opacity: 0.55, scale: 0.94 }}
-                    // transitionEnd clears the transform so fixed-position children (e.g. lightbox) work normally
-                    animate={{ opacity: 1, scale: 1, transitionEnd: { transform: 'none' } }}
-                    // Starts as the blast doors open (after the 0.22s charge + 0.18s seam)
-                    transition={{ duration: 1, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                    style={{ transformOrigin: '50% 30vh' }}
-                  >
+                  <div>
                     <Suspense fallback={<LoadingFallback />}>
                       <AnimatedRoutes />
                     </Suspense>
-                  </motion.div>
+                  </div>
                 )}
               </Layout>
             </BrowserRouter>

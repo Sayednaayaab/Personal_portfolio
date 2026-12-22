@@ -254,7 +254,7 @@ export function ChatWidget() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.8, y: 20 }}
             transition={{ type: 'spring', stiffness: 300, damping: 22 }}
-            className="group fixed z-50 flex items-center gap-2 rounded-full bg-gradient-to-r from-primary to-accent px-4 py-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/30 hover:shadow-primary/50 transition-shadow cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="group fixed z-50 flex items-center gap-2 rounded-full bg-card px-4 py-3 text-sm font-semibold text-foreground shadow-lg shadow-black/30 ring-1 ring-foreground/25 transition-colors hover:bg-foreground hover:text-background cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             style={{
               right: 'max(20px, env(safe-area-inset-right, 0px))',
               bottom: 'max(20px, env(safe-area-inset-bottom, 0px))',
@@ -283,7 +283,7 @@ export function ChatWidget() {
 
             {/* Header */}
             <header className="flex items-center gap-3 border-b border-border/60 px-4 py-3">
-              <div className="relative flex size-10 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-accent text-primary-foreground">
+              <div className="relative flex size-10 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
                 <Bot className="size-5" />
                 <span className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-card bg-emerald-400" />
               </div>
@@ -421,7 +421,7 @@ export function ChatWidget() {
                 <button
                   type="submit"
                   disabled={!input.trim() || loading}
-                  className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-primary to-accent text-primary-foreground disabled:opacity-40 transition-opacity cursor-pointer disabled:cursor-not-allowed"
+                  className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground disabled:opacity-40 transition-opacity cursor-pointer disabled:cursor-not-allowed"
                   aria-label="Send question"
                 >
                   <ArrowUp className="size-4" />

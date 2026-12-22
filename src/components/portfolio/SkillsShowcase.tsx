@@ -23,10 +23,10 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 const CATEGORY_MS = 7000;
 
 const categories: Category[] = [
-  { id: 'frontend', label: 'Frontend', blurb: 'Interfaces people enjoy using', icon: Code, gradient: 'from-blue-500 to-cyan-400', color: '#38bdf8' },
-  { id: 'backend', label: 'Backend', blurb: 'APIs, data and business logic', icon: Server, gradient: 'from-emerald-500 to-teal-400', color: '#34d399' },
-  { id: 'mobile', label: 'Mobile', blurb: 'Apps for Android and iOS', icon: Smartphone, gradient: 'from-purple-500 to-indigo-400', color: '#a78bfa' },
-  { id: 'tools', label: 'AI & Tools', blurb: 'Shipping, automation and AI', icon: Cpu, gradient: 'from-amber-500 to-orange-400', color: '#fbbf24' },
+  { id: 'frontend', label: 'Frontend', blurb: 'Interfaces people enjoy using', icon: Code, gradient: 'from-pink-600 to-pink-500', color: '#ff6aa5' },
+  { id: 'backend', label: 'Backend', blurb: 'APIs, data and business logic', icon: Server, gradient: 'from-emerald-700 to-emerald-600', color: '#7fd1a4' },
+  { id: 'mobile', label: 'Mobile', blurb: 'Apps for Android and iOS', icon: Smartphone, gradient: 'from-amber-700 to-amber-600', color: '#e8c96a' },
+  { id: 'tools', label: 'AI & Tools', blurb: 'Shipping, automation and AI', icon: Cpu, gradient: 'from-slate-600 to-slate-500', color: '#cdddd4' },
 ];
 
 function proficiency(level: number) {

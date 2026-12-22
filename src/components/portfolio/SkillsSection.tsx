@@ -1,5 +1,4 @@
-import { useRef, useState } from 'react';
-import { motion, useInView } from 'framer-motion';
+import { useState } from 'react';
 import { scrollToId } from '@/lib/smoothScroll';
 import {
   Code,
@@ -13,13 +12,12 @@ import {
   Cloud,
 } from 'lucide-react';
 import { services, ServiceItem } from '@/data/developer';
-import { SkillsShowcase } from './SkillsShowcase';
+import { SectionHeading } from '@/components/ui/SectionHeading';
+import { SkillTank } from './SkillTank';
 import { ServicesExplorer } from './ServicesExplorer';
 import { ServiceDetailsDialog } from './ServiceDetailsDialog';
 
 export function SkillsSection() {
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: '-80px' });
   const [selectedService, setSelectedService] = useState<ServiceItem | null>(null);
 
   const getServiceIcon = (iconName: string) => {
@@ -51,54 +49,15 @@ export function SkillsSection() {
   };
 
   return (
-    <section id="skills" className="section-padding relative overflow-hidden" ref={ref}>
+    <section id="skills" className="section-padding relative overflow-hidden">
       <div className="container-custom">
-        {/* Section Heading */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          className="text-center mb-16 space-y-4"
-        >
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold tracking-wide uppercase">
-            Expertise
-          </div>
-          <h2 className="text-4xl md:text-5xl font-extrabold tracking-tight">
-            Technical <span className="gradient-text">Constellation</span>
-          </h2>
-          <p className="text-muted-foreground text-base md:text-lg max-w-2xl mx-auto leading-relaxed">
-            A comprehensive matrix of technologies, frameworks, and engineering competencies I leverage to build scalable products.
-          </p>
-        </motion.div>
+        <SectionHeading title="What I work with" className="mb-6 md:mb-8">Pick an area and its tools float up. You can throw them, too.</SectionHeading>
+      </div>
+      <SkillTank />
 
-        <SkillsShowcase />
-
-        {/* Services & Solutions */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ delay: 0.4, duration: 0.6 }}
-          className="text-center mb-12 space-y-3"
-        >
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-accent/10 text-accent text-xs font-semibold tracking-wide uppercase">
-            Solutions
-          </div>
-          <h3 className="text-3xl md:text-4xl font-extrabold tracking-tight">
-            Specialized Engineering Services
-          </h3>
-          <p className="text-muted-foreground text-sm md:text-base max-w-xl mx-auto">
-            Pick a service to see what you get and what it's built with. It cycles on its own.
-          </p>
-        </motion.div>
-
-        {/* Services: list + diagram of the selected one, steps through by itself */}
-        <motion.div
-          initial={{ opacity: 0, y: 25 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ delay: 0.45, duration: 0.5 }}
-        >
-          <ServicesExplorer services={services} getIcon={getServiceIcon} onOpen={setSelectedService} onInquire={handleInquire} />
-        </motion.div>
+      <div className="container-custom pt-20 md:pt-28">
+        <SectionHeading as="h3" title="What I can do for you">Eight ways to put me to work.</SectionHeading>
+        <ServicesExplorer services={services} getIcon={getServiceIcon} onOpen={setSelectedService} onInquire={handleInquire} />
       </div>
 
       {/* Detailed Service Specification Dialog */}

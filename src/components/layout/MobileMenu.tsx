@@ -105,7 +105,7 @@ export function MobileMenu({ open, links, activeSection, onClose, onNavigate, on
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                'radial-gradient(120% 60% at 100% 0%, rgba(59,130,246,0.16), transparent 60%), radial-gradient(90% 50% at 0% 100%, rgba(168,85,247,0.12), transparent 60%)',
+                'radial-gradient(120% 60% at 100% 0%, rgba(255,97,36,0.16), transparent 60%), radial-gradient(90% 50% at 0% 100%, rgba(205,221,212,0.12), transparent 60%)',
             }}
           />
 
@@ -139,7 +139,7 @@ export function MobileMenu({ open, links, activeSection, onClose, onNavigate, on
                       aria-current={active ? 'true' : undefined}
                       className={cn(
                         'group relative flex w-full items-center gap-4 rounded-2xl px-4 py-3.5 text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary',
-                        active ? 'text-white' : 'text-muted-foreground active:text-foreground'
+                        active ? 'text-foreground' : 'text-muted-foreground active:text-foreground'
                       )}
                     >
                       {active && (
@@ -179,7 +179,7 @@ export function MobileMenu({ open, links, activeSection, onClose, onNavigate, on
                 type="button"
                 {...item(links.length + 2)}
                 onClick={() => onNavigate('contact')}
-                className="w-full rounded-2xl bg-gradient-to-b from-primary to-primary/80 py-3.5 text-base font-semibold text-white ring-1 ring-inset ring-white/15 shadow-[0_0_24px_rgba(59,130,246,0.35)] active:scale-[0.99] transition-transform cursor-pointer"
+                className="w-full rounded-2xl bg-gradient-to-b from-primary to-primary/80 py-3.5 text-base font-semibold text-primary-foreground ring-1 ring-inset ring-white/15 shadow-[0_0_24px_rgba(238,31,112,0.35)] active:scale-[0.99] transition-transform cursor-pointer"
               >
                 Hire Me
               </motion.button>

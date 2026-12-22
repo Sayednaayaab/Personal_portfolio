@@ -1,9 +1,8 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Briefcase, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { OPEN_COMMAND_MENU } from './CommandMenu';
 import { useState, useEffect, useCallback } from 'react';
-import { motion, useScroll, useSpring } from 'framer-motion';
-import { useScrollPosition } from '@/hooks/useScrollPosition';
+import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { MobileMenu, MenuToggle } from './MobileMenu';
 import { cn } from '@/lib/utils';
@@ -22,16 +21,9 @@ const navLinks = [
 export function Header() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { isScrolled } = useScrollPosition();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
 
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, {
-    stiffness: 100,
-    damping: 30,
-    restDelta: 0.001,
-  });
 
   // Track active section on scroll
   useEffect(() => {
@@ -67,7 +59,7 @@ export function Header() {
     let timer: ReturnType<typeof setTimeout>;
     const observeSections = () => {
       const sections = navLinks.map((link) => document.getElementById(link.id)).filter(Boolean) as HTMLElement[];
-      if (sections.length < navLinks.length && attempts++ < 20) {
+      if (sections.length < navLinks.length && attempts++ < 80) {
         timer = setTimeout(observeSections, 250);
       }
       sections.forEach((section) => observer.observe(section));
@@ -120,42 +112,30 @@ export function Header() {
 
   return (
     <>
-      {/* Top Scroll Progress Line */}
-      <motion.div
-        className="fixed top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-primary via-accent to-emerald-400 z-[100] origin-left shadow-[0_0_12px_rgba(59,130,246,0.6)]"
-        style={{ scaleX }}
-      />
 
       <motion.header
         initial={{ y: -100 }}
         animate={{ y: 0 }}
         transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
         className={cn(
-          'fixed top-0 left-0 right-0 border-b',
-          mobileMenuOpen ? 'z-[70]' : 'z-50',
-          'transition-[background-color,border-color,box-shadow] duration-500',
-          isScrolled
-            ? 'bg-background/75 backdrop-blur-xl border-white/[0.06] shadow-[0_8px_30px_-12px_rgba(0,0,0,0.6)]'
-            : 'bg-transparent border-transparent'
+          'fixed inset-x-0 top-0 pt-3',
+          mobileMenuOpen ? 'z-[70]' : 'z-50'
         )}
       >
         <div className="container-custom">
-          <div className="flex items-center justify-between h-16">
+          <div className="flex h-14 items-center justify-between rounded-full bg-background/95 pl-5 pr-2 shadow-lg shadow-black/20">
             {/* Logo */}
             <Link
               to="/"
               onClick={() => scrollToId('home')}
               className="inline-flex items-center gap-2.5 text-xl font-bold h-full group"
             >
-              <div className="p-1.5 rounded-lg bg-primary/10 text-primary group-hover:scale-105 transition-transform">
-                <Briefcase className="size-5" />
-              </div>
               {/* Neon tube light with two lights that meet in the middle */}
               <NeonLogoText text="Sayed.dev" />
             </Link>
 
             {/* Desktop Navigation */}
-            <nav className="hidden md:flex items-center gap-0.5 lg:gap-1 p-1 rounded-full bg-white/[0.03] border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+            <nav className="hidden md:flex items-center gap-0.5 lg:gap-1">
               {navLinks.map((link) => {
                 const isActive = activeSection === link.id;
                 return (
@@ -164,13 +144,13 @@ export function Header() {
                     onClick={() => handleNavClick(link.id)}
                     className={cn(
                       'relative px-3 lg:px-4 py-1.5 text-sm font-medium rounded-full transition-colors cursor-pointer',
-                      isActive ? 'text-white' : 'text-muted-foreground hover:text-foreground hover:bg-white/[0.04]'
+                      isActive ? 'text-background' : 'text-muted-foreground hover:text-foreground hover:bg-white/[0.04]'
                     )}
                   >
                     {isActive && (
                       <motion.div
                         layoutId="activeNavIndicator"
-                        className="absolute inset-0 rounded-full bg-gradient-to-b from-primary/90 to-primary/70 ring-1 ring-inset ring-white/15 shadow-[0_0_18px_rgba(59,130,246,0.35)]"
+                        className="absolute inset-0 rounded-full bg-foreground"
                         transition={{ type: 'spring', stiffness: 350, damping: 30 }}
                       />
                     )}
@@ -194,9 +174,9 @@ export function Header() {
               <Button
                 size="sm"
                 onClick={() => handleNavClick('contact')}
-                className="cursor-pointer rounded-full px-5 text-white font-semibold bg-gradient-to-b from-primary to-primary/80 ring-1 ring-inset ring-white/15 shadow-[0_0_20px_rgba(59,130,246,0.25)] hover:shadow-[0_0_25px_rgba(59,130,246,0.45)] transition-shadow"
+                className="cursor-pointer rounded-full h-10 px-5 font-semibold"
               >
-                Hire Me
+                Hire me
               </Button>
             </div>
 

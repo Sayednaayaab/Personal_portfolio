@@ -140,10 +140,10 @@ export function CommandMenu() {
         >
           <DialogPrimitive.Title className="sr-only">Quick menu</DialogPrimitive.Title>
           {/* Gradient hairline border + glow around the glass panel */}
-          <div className="rounded-2xl bg-gradient-to-b from-white/[0.14] via-white/[0.05] to-primary/20 p-px shadow-[0_24px_80px_-12px_rgba(0,0,0,0.75),0_0_48px_-12px_rgba(59,130,246,0.35)]">
+          <div className="rounded-2xl bg-gradient-to-b from-white/[0.14] via-white/[0.05] to-primary/20 p-px shadow-[0_24px_80px_-12px_rgba(0,0,0,0.75),0_0_48px_-12px_rgba(255,97,36,0.35)]">
             <Command
               loop
-              className="overflow-hidden rounded-2xl bg-[hsl(222_30%_8%/0.92)] backdrop-blur-xl"
+              className="overflow-hidden rounded-2xl bg-[hsl(155_32%_8%/0.94)] backdrop-blur-xl"
             >
               <div className="flex items-center gap-3 border-b border-white/[0.06] px-4">
                 <Search className="size-[18px] shrink-0 text-primary" />

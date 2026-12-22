@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -50,10 +50,17 @@ const fieldMotion = {
   animate: { opacity: 1, y: 0 },
 };
 
+/** What the visitor has typed so far, for a live preview elsewhere */
+export type ContactDraft = { name: string; subject: string };
+interface ContactFormProps {
+  onDraft?: (draft: ContactDraft) => void;
+  onSent?: () => void;
+}
+
 /**
  * Contact form posting to /api/contact (Vercel function, or the local backend via the Vite proxy).
  */
-export function FuturisticContactForm() {
+export function FuturisticContactForm({ onDraft, onSent }: ContactFormProps) {
   const [status, setStatus] = useState<Status>('idle');
   const [errorMessage, setErrorMessage] = useState('');
   const [sentTo, setSentTo] = useState('');
@@ -66,6 +73,11 @@ export function FuturisticContactForm() {
     mode: 'onTouched',
     defaultValues: { name: '', email: '', subject: '', message: '', website: '' },
   });
+
+  const [name, subject] = form.watch(['name', 'subject']);
+  const draftCallback = useRef(onDraft);
+  draftCallback.current = onDraft;
+  useEffect(() => draftCallback.current?.({ name, subject }), [name, subject]);
 
   const messageLength = form.watch('message')?.length ?? 0;
 
@@ -93,6 +105,7 @@ export function FuturisticContactForm() {
         setSentTo(data.email);
         setActiveType(null);
         form.reset();
+        onSent?.();
         // Fly the message into the mail box first; straight to the success panel if that isn't possible
         const plan = planFlight(submitRef.current);
         if (plan) {
@@ -355,7 +368,7 @@ export function FuturisticContactForm() {
                   ref={submitRef}
                   type="submit"
                   disabled={isSubmitting || isDelivering}
-                  className="group relative h-12 w-full cursor-pointer overflow-hidden rounded-xl bg-gradient-to-r from-primary to-accent text-[15px] font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-shadow hover:shadow-primary/40 disabled:opacity-80"
+                  className="group relative h-12 w-full cursor-pointer overflow-hidden rounded-xl bg-primary text-[15px] font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-shadow hover:shadow-primary/40 disabled:opacity-80"
                 >
                   <AnimatePresence mode="wait" initial={false}>
                     {isDelivering ? (
