@@ -34,7 +34,7 @@ export function ProjectsSection() {
         <SectionHeading title="Projects on the board">
           Products for airlines, fleets and small businesses, plus the apps I taught myself on. Pick one to see how it fits together.
         </SectionHeading>
-        <ProjectBoard projects={board} focusId={focusId} onOpen={setSelected} />
+        <ProjectBoard projects={board} focusId={focusId} paused={selected !== null} onOpen={setSelected} />
       </div>
       <ProjectDetailsDialog project={selected} onClose={() => setSelected(null)} />
     </section>

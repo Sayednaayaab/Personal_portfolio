@@ -195,8 +195,13 @@ export function Preloader({ onRevealStart, onComplete }: PreloaderProps) {
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.splash = 'on';
+    // Whatever ends the splash, even the time limit in App on a slow device, the hero must hear about it:
+    // its words and name stay hidden until then
     return () => {
+      if (root.dataset.splash !== 'on') return;
       delete root.dataset.splash;
+      window.dispatchEvent(new Event(SPLASH_LIFT_EVENT));
+      window.dispatchEvent(new Event(SPLASH_LAND_EVENT));
     };
   }, []);
 

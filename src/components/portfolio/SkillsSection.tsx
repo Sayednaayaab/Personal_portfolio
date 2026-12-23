@@ -13,8 +13,8 @@ import {
 } from 'lucide-react';
 import { services, ServiceItem } from '@/data/developer';
 import { SectionHeading } from '@/components/ui/SectionHeading';
-import { SkillScanner } from './SkillScanner';
-import { ServiceMachine } from './ServiceMachine';
+import { SkillRoutes } from './SkillRoutes';
+import { ServiceDemos } from './ServiceDemos';
 import { ServiceDetailsDialog } from './ServiceDetailsDialog';
 
 export function SkillsSection() {
@@ -51,13 +51,15 @@ export function SkillsSection() {
   return (
     <section id="skills" className="section-padding relative overflow-hidden">
       <div className="container-custom">
-        <SectionHeading title="What I work with" className="mb-6 md:mb-8">My tools, straight through airport security. Pick a bag to see what is inside.</SectionHeading>
+        <SectionHeading title="What I work with" className="mb-6 md:mb-8">Every project is an airport. Pick a skill and watch it fly to the work it helped build.</SectionHeading>
       </div>
-      <SkillScanner />
+      <SkillRoutes />
 
-      <div className="container-custom pt-20 md:pt-28">
-        <SectionHeading as="h3" title="What I can do for you">Eight ways to put me to work. Press one and it drops.</SectionHeading>
-        <ServiceMachine services={services} onOpen={setSelectedService} onInquire={handleInquire} />
+      <div id="services" className="pt-20 md:pt-28">
+        <div className="container-custom">
+          <SectionHeading as="h3" title="What I can do for you" className="mb-8 md:mb-10">Less talk, more show. Pick a service and watch it do its job.</SectionHeading>
+          <ServiceDemos services={services} onOpen={setSelectedService} onInquire={handleInquire} />
+        </div>
       </div>
 
       {/* Detailed Service Specification Dialog */}

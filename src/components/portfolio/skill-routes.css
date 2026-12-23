@@ -1,0 +1,79 @@
+/* The route map for skills (SkillRoutes.tsx). --u is one unit of the photo; --x and --y count from its middle. */
+.routes { --u: max(100vw / 1800, min(100vw / 1590, (100svh - 84px) / 680)); position: relative; user-select: none; }
+.routes-map { position: relative; height: calc(680 * var(--u)); overflow: hidden; }
+/* The sea runs into the page above and below */
+.routes-map::after { content: ''; position: absolute; inset: -1px 0; pointer-events: none; background: linear-gradient(hsl(var(--background)), transparent 16%, transparent 88%, hsl(var(--background))); }
+.routes img { display: block; max-width: none; pointer-events: none; }
+.routes button { cursor: pointer; outline: none; }
+.routes-sky { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.routes-land, .routes-lines { position: absolute; left: calc(-900 * var(--u)); top: calc(-340 * var(--u)); width: calc(1800 * var(--u)); height: calc(680 * var(--u)); }
+.routes-lines { overflow: visible; pointer-events: none; animation: lines-in 0.2s; }
+@keyframes lines-in { from { opacity: 0; } }
+.routes-lines path { fill: none; stroke: hsl(24 100% 66%); stroke-width: 2.4; stroke-linecap: round; }
+.routes-island { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); transform: translate(-50%, -50%); font-size: calc(22 * var(--u)); font-weight: 800; font-stretch: 118%; line-height: 1; color: hsl(165 30% 74%); }
+
+/* ---- Hub and airports ---- */
+.routes-home { position: absolute; left: calc((var(--x) - 34) * var(--u)); top: calc((var(--y) - 24) * var(--u)); width: calc(68 * var(--u)); height: calc(48 * var(--u)); border-radius: 50%; border: 2px solid var(--signal); animation: ping 2.6s ease-out infinite; }
+@keyframes ping { from { transform: scale(0.5); opacity: 1; } 70%, to { transform: scale(1.7); opacity: 0; } }
+.port { position: absolute; z-index: 1; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: 0; height: 0; }
+.port span { position: absolute; left: 0; top: calc(17 * var(--u)); transform: translateX(-50%); padding: 0 0.7em; border-radius: 99px; font-size: max(12px, calc(14 * var(--u))); font-weight: 650; line-height: 1.8; white-space: nowrap; color: hsl(150 18% 82%); background: hsl(160 40% 7% / 0.78); transition: background-color 0.2s, color 0.2s, transform 0.15s; }
+.port:is(:hover, :focus-visible) span { transform: translateX(-50%) scale(1.07); color: hsl(150 30% 97%); background: hsl(155 30% 20%); }
+.port:focus-visible span { outline: 2px solid hsl(150 30% 96%); outline-offset: 2px; }
+.port i { position: absolute; left: calc(-32 * var(--u)); top: calc(-23 * var(--u)); width: calc(64 * var(--u)); height: calc(46 * var(--u)); border-radius: 50%; border: 2px solid hsl(24 100% 68%); background: hsl(24 100% 60% / 0.22); opacity: 0; }
+.port-on { z-index: 2; }
+.port[data-landed] span { color: hsl(var(--signal-h) 80% 8%); background: var(--signal); }
+.port[data-landed] i { opacity: 1; animation: landed 0.6s ease-out; }
+@keyframes landed { from { transform: scale(0.2); } 60% { transform: scale(1.35); } }
+
+/* ---- Jets: 64 photos on a sheet of 8 x 8 ---- */
+.routes-jet { position: absolute; z-index: 4; left: calc(-38 * var(--u)); top: calc(-34.2 * var(--u)); width: calc(76 * var(--u)); height: calc(68.4 * var(--u)); overflow: hidden; opacity: 0; pointer-events: none; will-change: transform; }
+.routes-jet img { width: 800%; height: 800%; will-change: transform; }
+.routes-shade { position: absolute; left: calc(-20 * var(--u)); top: calc(-9 * var(--u)); width: calc(40 * var(--u)); height: calc(18 * var(--u)); opacity: 0; pointer-events: none; background: radial-gradient(closest-side, hsl(170 60% 3% / 0.6), transparent); will-change: transform; }
+
+/* ---- The skills, over open water on the left ---- */
+.routes-desk { position: absolute; inset: 0; pointer-events: none; display: flex; align-items: center; }
+.routes-panel { width: 21rem; pointer-events: auto; }
+.routes-now { display: flex; align-items: center; gap: 1rem; animation: now-in 0.25s ease-out; }
+@keyframes now-in { from { opacity: 0; transform: translateX(-12px); } }
+.routes-now svg { flex: none; width: 3.25rem; height: 3.25rem; }
+.routes-now h3 { font-size: 2rem; line-height: 1.05; }
+.routes-now p { margin-top: 0.2rem; color: hsl(150 14% 76%); }
+.routes-list { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 1.1rem; }
+.routes-list button { display: flex; align-items: center; gap: 0.6rem; height: 2.6rem; padding: 0 0.8rem; border-radius: 10px; font-weight: 600; text-align: left; white-space: nowrap; background: hsl(160 35% 8% / 0.72); transition: background-color 0.12s; }
+.routes-list svg { flex: none; width: 1.15rem; height: 1.15rem; }
+.routes-list b { margin-left: auto; font-size: 0.875rem; font-variant-numeric: tabular-nums; color: hsl(150 14% 70%); }
+.routes-list button:hover { background: hsl(155 28% 18%); }
+.routes-list button:focus-visible { outline: 2px solid hsl(150 30% 96%); }
+.routes-list button[aria-pressed='true'] { color: hsl(var(--signal-h) 80% 8%); background: var(--signal); }
+.routes-list button[aria-pressed='true'] :is(svg, b) { color: inherit !important; }
+.routes-parked { margin-top: 1.1rem; }
+.routes-parked h4 { font-size: 0.95rem; font-weight: 700; color: hsl(150 14% 76%); }
+.routes-parked ul { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; margin-top: 0.5rem; }
+.routes-parked li { display: flex; align-items: center; gap: 0.35rem; font-size: 0.875rem; color: hsl(150 18% 86%); }
+.routes-parked svg { width: 0.95rem; height: 0.95rem; }
+
+/* ---- Phones and tablets: an upright map with the skills below ---- */
+@media (max-width: 1099px) {
+  .routes { --u: min(100vw / 390, 78svh / 480); }
+  .routes-map { height: calc(480 * var(--u)); }
+  .routes-map::after { background: linear-gradient(hsl(var(--background)), transparent 7%, transparent 93%, hsl(var(--background))); }
+  .routes-land, .routes-lines { left: calc(-195 * var(--u)); top: calc(-240 * var(--u)); width: calc(390 * var(--u)); height: calc(480 * var(--u)); }
+  .routes-lines path { stroke-width: 1.7; }
+  .routes-jet { left: calc(-30 * var(--u)); top: calc(-27 * var(--u)); width: calc(60 * var(--u)); height: calc(54 * var(--u)); }
+  .port span { top: calc(12 * var(--u)); padding: 0 0.55em; font-size: max(11.5px, calc(11.5 * var(--u))); font-stretch: 88%; }
+  .port i, .routes-home { border-width: 1.5px; }
+  .port i { left: calc(-22 * var(--u)); top: calc(-16 * var(--u)); width: calc(44 * var(--u)); height: calc(32 * var(--u)); }
+  .routes-desk { position: static; display: block; margin-top: 0.75rem; }
+  .routes-panel { width: 100%; }
+  .routes-now svg { width: 2.6rem; height: 2.6rem; }
+  .routes-now h3 { font-size: 1.6rem; }
+  .routes-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .routes-list button { height: 44px; gap: 0.4rem; padding: 0 0.5rem; font-size: 13px; font-stretch: 84%; }
+  .routes-list b { display: none; }
+}
+@media (min-width: 560px) and (max-width: 1099px) {
+  .routes-land { mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .routes *, .routes *::after { animation: none !important; transition: none !important; }
+}

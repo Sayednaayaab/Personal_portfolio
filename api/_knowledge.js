@@ -12,14 +12,14 @@ export const CHUNKS = [
   {
     "id": "project-index",
     "title": "All projects (titles)",
-    "text": "- GeeLo — Odoo Communication App (company project, Mobile App)\n- Airline IRROPS Passenger Management (company project, Aviation)\n- B2B Transport & Fleet Management (company project, Logistics)\n- Vivid Commerce Website (personal project, E-commerce)\n- Health Care Website (personal project, Healthcare)\n- Resume Builder & Analyzer Website (personal project, Productivity)\n- Gym Guide Website (personal project, Fitness)\n- MM Rentals — Real Estate & Rental Portal (freelance project, Real Estate)\n- Gym Management App (freelance project, Mobile App)\n- Farmers Friend Website (personal project, Agriculture)",
+    "text": "- GeeLo — Odoo Communication App (company project, Mobile App)\n- Airline IRROPS Passenger Management (company project, Aviation)\n- B2B Transport & Fleet Management (company project, Logistics)\n- IRROPS Communication Module (company project, Communication)\n- Hotel Pulse (company project, Hospitality)\n- Vivid Commerce Website (personal project, E-commerce)\n- Health Care Website (personal project, Healthcare)\n- Resume Builder & Analyzer Website (personal project, Productivity)\n- Gym Guide Website (personal project, Fitness)\n- MM Rentals — Real Estate & Rental Portal (freelance project, Real Estate)\n- Gym Management App (freelance project, Mobile App)\n- Farmers Friend Website (personal project, Agriculture)",
     "keywords": [],
     "always": true
   },
   {
     "id": "about",
     "title": "About him (bio)",
-    "text": "I'm a Software Developer in Hubli, Karnataka, and a 2026 Computer Science graduate. I build web and mobile products on top of Odoo, from Flutter apps to React portals, for teams in aviation, logistics and business communication.\n\nAt Geelani Consultancy and Solutions I've shipped a Flutter messaging app integrated with Odoo and Firebase push notifications, an IRROPS passenger management system for Air India and Air India Express, and a B2B transport and fleet platform with agency and vendor portals. Before that, I built and deployed full-stack personal projects in e-commerce, healthcare, fitness and agriculture.\n\nI care about understanding the user's problem first, then delivering clean, reliable software that solves it.",
+    "text": "I'm a Software Developer in Hubli, Karnataka, and a 2026 Computer Science graduate. I build web and mobile products on top of Odoo, from Flutter apps to React portals, for teams in aviation, logistics and business communication.\n\nAt Geelani Consultancy and Solutions I've shipped a Flutter messaging app integrated with Odoo and Firebase push notifications, an IRROPS passenger management system for Air India and Air India Express, a communication module that connects everyone handling a disruption, a B2B transport and fleet platform with agency and vendor portals, and Hotel Pulse, which predicts hotel room shortages. Before that, I built and deployed full-stack personal projects in e-commerce, healthcare, fitness and agriculture.\n\nI care about understanding the user's problem first, then delivering clean, reliable software that solves it.",
     "keywords": [
       "about",
       "who",
@@ -45,7 +45,7 @@ export const CHUNKS = [
   {
     "id": "experience",
     "title": "Work experience",
-    "text": "- Software Developer at Geelani Consultancy and Solutions (Apr 2026 – Present, Hubli, India) [current]: Building web and mobile products on Odoo: a Flutter communication app with Firebase push notifications, an IRROPS passenger management system for Air India and Air India Express, and a B2B transport and fleet platform with agency and vendor portals. Skills used: Flutter, Dart, React.js, Next.js, Odoo, Django, Python, FastAPI, Firebase, Traccar.",
+    "text": "- Software Developer at Geelani Consultancy and Solutions (Apr 2026 – Present, Hubli, India) [current]: Building web and mobile products on Odoo: a Flutter communication app with Firebase push notifications, an IRROPS passenger management system for Air India and Air India Express with its own communication module, a B2B transport and fleet platform with agency and vendor portals, and Hotel Pulse for predicting hotel room shortages. Skills used: Flutter, Dart, React.js, Next.js, Odoo, Django, Python, FastAPI, Firebase, Traccar, Mattermost.",
     "keywords": [
       "experience",
       "work",
@@ -308,6 +308,74 @@ export const CHUNKS = [
       "redis",
       "celery",
       "traccar"
+    ],
+    "always": false
+  },
+  {
+    "id": "project-irrops-communication-module",
+    "title": "IRROPS Communication Module (company project; private, no public demo or code; Communication)",
+    "text": "Built the communication module for airline irregular operations (IRROPS). When a flight is delayed or cancelled, ops, transport ops, hotels and ground staff all need the same facts at the same time, and scattered calls and chat groups lose them. This module gives each disruption its own space: Mattermost runs the messaging underneath, while Django decides who belongs in which channel and React puts the conversation next to the work. Ops can ask a hotel to confirm rooms, transport ops can post vehicle and driver updates, and the airport team can report passenger movement, all in the thread for that flight. Changes in the IRROPS system, such as a hotel being assigned or a pickup being delayed, post to the right channel automatically, so people don't have to retype them. Each partner sees only the channels for their own work, and the message history stays with the disruption for handovers between shifts and later review.\nTech: React, Django, Mattermost, REST APIs, Webhooks.\nHighlights: Channels tied to a flight disruption, so every message has its context; Airline ops, transport ops, hotels and ground teams in one conversation; Hotel, transport and passenger updates posted automatically from the IRROPS system; Role-based access: each hotel or transport partner sees only its own channels; Searchable history that carries over between shifts.\nSystem overview: Flight disruption opens -> Django sets up channels and members -> Mattermost messaging engine -> Ops, transport and hotels in one thread -> Automatic status updates -> History for shift handover.",
+    "keywords": [
+      "project",
+      "projects",
+      "built",
+      "build",
+      "made",
+      "portfolio",
+      "demo",
+      "app",
+      "website",
+      "work",
+      "example",
+      "company",
+      "professional",
+      "client",
+      "office",
+      "geelani",
+      "private",
+      "industry",
+      "irrops",
+      "communication",
+      "module",
+      "communication",
+      "react",
+      "django",
+      "mattermost",
+      "rest apis",
+      "webhooks"
+    ],
+    "always": false
+  },
+  {
+    "id": "project-hotel-pulse",
+    "title": "Hotel Pulse (company project; private, no public demo or code; Hospitality)",
+    "text": "Built Hotel Pulse, a system that warns teams about hotel room shortages before they happen. Rooms in a city can disappear for many reasons: a festival, an IPL match, an election rally, a conference, or weather and other regional disruption. Hotel Pulse brings those signals together with historic demand for each location, works out where and when pressure is likely to build, and raises an alert in advance. The Django backend stores past demand and the event calendar, scores upcoming dates for every location and serves the results through REST APIs. The React dashboard shows which cities need attention, for which dates, and the events behind each alert, so a team can block rooms early or line up nearby hotels instead of searching on the day.\nTech: React, Django, REST APIs, Python.\nHighlights: Predicts which locations will run short of rooms, and on which dates; Combines historic demand with festivals, IPL matches, political and geographical events; Advance alerts, so rooms can be blocked before demand peaks; Every alert shows the events behind it, not just a number; React dashboard on Django REST APIs that other systems can use too.\nSystem overview: Historic room demand -> Festivals, IPL, political and regional events -> Django prediction engine -> Demand score by city and date -> REST APIs -> React alert dashboard.",
+    "keywords": [
+      "project",
+      "projects",
+      "built",
+      "build",
+      "made",
+      "portfolio",
+      "demo",
+      "app",
+      "website",
+      "work",
+      "example",
+      "company",
+      "professional",
+      "client",
+      "office",
+      "geelani",
+      "private",
+      "industry",
+      "hotel",
+      "pulse",
+      "hospitality",
+      "react",
+      "django",
+      "rest apis",
+      "python"
     ],
     "always": false
   },
@@ -582,7 +650,7 @@ export const CHUNKS = [
   {
     "id": "fun-facts",
     "title": "Fun facts",
-    "text": "- Shipped 10+ projects across web, mobile, and Odoo, from first commit to production\n- My first real project was a gym membership platform\n- I can visualize a product from a conversation and turn requirements into a clear UI before writing code\n- Fueled by ~2 cups of coffee per coding session",
+    "text": "- Shipped 12 projects across web, mobile, and Odoo, from first commit to production\n- My first real project was a gym membership platform\n- I can visualize a product from a conversation and turn requirements into a clear UI before writing code\n- Fueled by ~2 cups of coffee per coding session",
     "keywords": [
       "fun",
       "fact",

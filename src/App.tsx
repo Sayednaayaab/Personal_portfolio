@@ -19,6 +19,7 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 
 import { Preloader } from "@/components/ui/Preloader";
 import { SmoothScroll } from "@/components/providers/SmoothScroll";
+import { OffscreenRest } from '@/components/providers/OffscreenRest';
 import { useState, useEffect, useCallback } from "react";
 
 const queryClient = new QueryClient();
@@ -82,6 +83,7 @@ function App() {
         <ThemeProvider>
           <TooltipProvider>
             <SmoothScroll />
+            <OffscreenRest />
             {/* Visitor analytics (enable in Vercel → Project → Analytics) */}
             <Analytics />
             <Toaster />

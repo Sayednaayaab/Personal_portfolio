@@ -188,9 +188,10 @@ export function ExperienceSection() {
         <div className="container-custom relative pb-28 pt-6 text-[hsl(var(--signal-h)_60%_8%)] md:pb-40 md:pt-10">
           <div className="mb-8 max-w-3xl">
             <h3 className="text-[clamp(1.5rem,3vw,2.5rem)] leading-tight">{role.role} at {role.organization}</h3>
-            <p className="mt-2 text-base md:text-lg">{role.location}, since {formatMonthYear(developerInfo.careerStart)}. Three products shipped so far:</p>
+            <p className="mt-2 text-base md:text-lg">{role.location}, since {formatMonthYear(developerInfo.careerStart)}. What I've built here so far:</p>
           </div>
-          <ul className="grid gap-5 md:grid-cols-3">
+          {/* Three to a row; when two are left over they share the last row */}
+          <ul className={cn('grid gap-5 md:grid-cols-6 md:[&>li]:col-span-2', shipped.length % 3 === 2 && 'md:[&>li:nth-last-child(-n+2)]:col-span-3')}>
             {shipped.map(({ project, line }, i) => (
               <BoardingPass key={project.id} project={project} line={line} index={i} onOpen={() => openProject(project.id)} />
             ))}

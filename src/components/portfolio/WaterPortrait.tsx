@@ -1,18 +1,21 @@
-import { signalInk } from '@/lib/signal';
+import { signal, signalInk } from '@/lib/signal';
 import { useEffect, useRef } from 'react';
 import { HERO_NAME, SPLASH_LAND_EVENT, heroFont, heroNameLayout, loadHeroFont, splashIsUp } from '@/lib/heroName';
 
 /** Portrait with its background removed, and the landscape that goes behind it */
 const PERSON = '/sayed-cutout.webp';
-const HILLS = '/misty-hills.webp';
+const HILLS = '/runway.webp';
+/** The same view recomposed for screens taller than they are wide */
+const HILLS_TALL = '/runway-tall.webp';
 /** Must match --background in index.css: the picture sinks into the page below it */
 const GROUND = '10, 22, 17';
 /** Landmarks in the square cut-out (0..1): top of the hair, middle of the head, where the shoulder leaves the frame */
 const HAIR_TOP = 0.135;
 const HEAD_X = 0.42;
 const SHOULDER = 0.767;
-/** Height of the treeline in the landscape (0..1) */
-const TREELINE = 0.37;
+/** Where the hills meet the sky, down each landscape (0..1) */
+const RIDGE = 0.487;
+const RIDGE_TALL = 0.347;
 /** Ripple grid: cells along the long side of the screen */
 const GRID = 512;
 /** Extra picture painted past every edge, so layers can shift without running out */
@@ -45,7 +48,9 @@ function compose(ctx: Ctx, person: HTMLImageElement, hills: HTMLImageElement, W:
       const w = Math.max(W + MARGIN * 2, (H * 1.1 * hills.width) / hills.height);
       const h = (w * hills.height) / hills.width;
       const x = (W - w) / 2;
-      const y = Math.max(H * 0.56 - h * TREELINE, H + MARGIN - h);
+      // The ridge runs just under the name; on tall screens it sits higher, to stay clear of the words
+      const tall = hills.height > hills.width;
+      const y = Math.max(tall ? H * 0.33 - h * RIDGE_TALL : H * 0.48 - h * RIDGE, H + MARGIN - h);
       if (y > -MARGIN) c.drawImage(hills, 0, 0, hills.width, 4, x, -MARGIN, w, y + MARGIN + 2);
       c.drawImage(hills, x, y, w, h);
     },
@@ -58,7 +63,14 @@ function compose(ctx: Ctx, person: HTMLImageElement, hills: HTMLImageElement, W:
     person(c: Ctx) {
       c.drawImage(person, ox, oy, side, side);
     },
-    // Forest floor darkens into the page. On wide screens the words sit beside the portrait,
+    /** Evening light on the portrait; needs a canvas with nothing else on it */
+    warm(c: Ctx) {
+      c.globalCompositeOperation = 'source-atop';
+      c.fillStyle = 'rgba(255, 138, 60, 0.09)';
+      c.fillRect(-MARGIN, -MARGIN, W + MARGIN * 2, H + MARGIN * 2);
+      c.globalCompositeOperation = 'source-over';
+    },
+    // The airfield darkens into the page. On wide screens the words sit beside the portrait,
     // so the shade leans to their side and the shirt stays lit.
     shade(c: Ctx) {
       const bottom = Math.min(H, oy + side);
@@ -335,7 +347,7 @@ export function WaterPortrait({ className }: { className?: string }) {
         sheet(0, dpr, (c) => {
           scene.hills(c);
           c.globalCompositeOperation = 'multiply';
-          scene.name(c, '#ee1f70');
+          scene.name(c, signal(94, 50));
           c.globalCompositeOperation = 'source-over';
           scene.person(c);
           scene.shade(c);
@@ -347,7 +359,10 @@ export function WaterPortrait({ className }: { className?: string }) {
       upload('hills', paper);
       sheet(MARGIN, dpr, (c) => scene.name(c, '#fff'));
       upload('name', paper);
-      sheet(MARGIN, dpr, scene.person);
+      sheet(MARGIN, dpr, (c) => {
+        scene.person(c);
+        scene.warm(c);
+      });
       upload('person', paper);
       sheet(0, 0.5, scene.shade);
       upload('shade', paper);
@@ -536,14 +551,20 @@ export function WaterPortrait({ className }: { className?: string }) {
       aim[0] = aim[1] = 0;
     };
 
-    const io = new IntersectionObserver(([entry]) => {
-      onScreen = entry.isIntersecting;
-      run();
-    });
+    // Holds its last frame once mostly scrolled away, leaving that time for the section coming in
+    const io = new IntersectionObserver(
+      (entries) => {
+        const seen = entries[entries.length - 1].intersectionRatio > 0.35;
+        if (seen === onScreen) return;
+        onScreen = seen;
+        run();
+      },
+      { threshold: [0, 0.35, 0.36] }
+    );
     const ro = new ResizeObserver(resize);
 
     person.src = PERSON;
-    hills.src = HILLS;
+    hills.src = window.matchMedia('(orientation: portrait)').matches ? HILLS_TALL : HILLS;
     Promise.all([person.decode(), hills.decode(), loadHeroFont(2500)])
       .then(() => {
         if (disposed) return;
@@ -582,7 +603,7 @@ export function WaterPortrait({ className }: { className?: string }) {
     <div
       ref={hostRef}
       role="img"
-      aria-label="Sayed in profile, hand to forehead, looking out over misty, forested hills, with the name Sayed in giant letters behind"
+      aria-label="Sayed in profile, hand to forehead, in front of an airport runway at sunset, with the name Sayed in giant letters behind"
       className={className}
       style={{ opacity: 0, transition: 'opacity 0.5s' }}
     />

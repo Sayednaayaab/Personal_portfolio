@@ -124,7 +124,7 @@ export function AboutSection() {
                     <span className="text-xs font-semibold">{served} and counting</span>
                   </Stamp>
                   <Stamp show={open} delay={1.85} tilt={6} className="text-[hsl(155_60%_24%)]">
-                    <span className="text-5xl font-extrabold [font-stretch:120%]">{developerInfo.projectsCompleted}+</span>
+                    <span className="text-5xl font-extrabold [font-stretch:120%]">{developerInfo.projectsCompleted}</span>
                     <span className="text-sm font-bold">projects built</span>
                   </Stamp>
                   <Stamp show={open} delay={2.2} tilt={-5} className="text-[hsl(155_40%_12%)]">
@@ -153,7 +153,7 @@ export function AboutSection() {
             <div className={cn(page, 'flex flex-col rounded-b-3xl border-t-2 border-dashed border-[hsl(158_12%_74%)] lg:rounded-r-3xl lg:rounded-bl-none lg:border-l-2 lg:border-t-0')}>
               <Rosette className="-right-24 -top-24 w-[30rem] text-[hsl(var(--signal-h)_90%_36%)] opacity-[0.13]" />
               <div className="relative grid flex-1 gap-6 p-6 sm:grid-cols-[minmax(0,13.5rem)_1fr] md:gap-8 md:p-9">
-                <div className="relative aspect-[4/5] w-44 self-start overflow-hidden rounded-xl bg-cover bg-center sm:w-full" style={{ backgroundImage: 'url(/misty-hills.webp)' }}>
+                <div className="relative aspect-[4/5] w-44 self-start overflow-hidden rounded-xl bg-cover bg-center sm:w-full" style={{ backgroundImage: 'url(/runway-tall.webp)' }}>
                   <img src="/sayed-cutout.webp" alt="Sayed Mirchoni in profile" loading="lazy" className="absolute left-[-42%] top-[-3%] w-[205%] max-w-none" />
                 </div>
                 <dl className="grid content-start gap-x-4 gap-y-3.5">

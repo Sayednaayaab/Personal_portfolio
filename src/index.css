@@ -814,6 +814,7 @@ html.lenis, html.lenis body {
   width: clamp(15px, 4.3vw, 22px); height: clamp(24px, 6.6vw, 32px);
   font-size: clamp(13px, 3.7vw, 18px); font-weight: 700; line-height: 1;
   white-space: pre; border-radius: 3px; color: var(--foreground);
+  contain: strict; /* a letter changing never re-measures the page */
   /* The seam across the middle of each flap */
   background: linear-gradient(hsl(155 22% 17%) 0 calc(50% - 1px), hsl(155 45% 4%) 0 calc(50% + 0.5px), hsl(155 24% 13%) 0);
   transition: color 0.2s;
@@ -886,3 +887,6 @@ html.lenis, html.lenis body {
 }
 
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Off screen (components/providers/OffscreenRest.tsx) */
+[data-resting] *, [data-resting] *::before, [data-resting] *::after { animation-play-state: paused !important; }

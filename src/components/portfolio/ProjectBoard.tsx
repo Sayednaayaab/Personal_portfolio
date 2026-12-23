@@ -1,34 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import { useInView, useReducedMotion } from 'framer-motion';
-import { ArrowUpRight, Github } from 'lucide-react';
 import type { Project } from '@/data/developer';
-import { Button } from '@/components/ui/button';
-import { PictureFlaps } from '@/components/ui/PictureFlaps';
 import { projectGroup } from '@/lib/projectGroups';
 import { movedByHand } from '@/lib/pointer';
 import { cn } from '@/lib/utils';
+import { ProjectPass } from './ProjectPass';
+import { boardName } from './project-names';
 
-/** Short names for the board; anything not listed falls back to its title */
-const BOARD_NAMES: Record<string, string> = {
-  'airline-irrops-passenger-management': 'Air India Ops',
-  'b2b-transport-fleet-management': 'Ride Dispatch',
-  'geelo-odoo-communication': 'GeeLo Chat',
-  'mm-rentals': 'MM Rentals',
-  'gym-management-app': 'Gym Manager',
-  'vivid-commerce': 'Vivid Commerce',
-  'health-care-website': 'HealthBloom',
-  'resume-builder-analyzer': 'Resume Savvy',
-  'gym-guide-website': 'Gym Buddy',
-  'farmers-friend-website': 'FarmWise Hub',
-};
 const GROUP_LABEL = { company: 'Company', freelance: 'Freelance', college: 'College' } as const;
+/** Each kind of work has its own colour: orange, amber, sky blue */
+const GROUP_HUE = { company: 18, freelance: 42, college: 202 } as const;
+/** How long each project stays up while nobody is choosing */
+const SHOW_MS = 8000;
+/** The mouse has to rest on a row this long before its pass prints, so sweeping over the board stays light */
+const SETTLE_MS = 110;
 const preview = (p: Project) => p.image.replace('w=1200', 'w=900');
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 const NAME_CELLS = 14;
 
 /**
  * A row of split-flap cells. Every time `play` changes, each cell riffles through letters and
- * settles left to right. Cells are updated directly in the DOM: 140 of them would be a lot of React state.
+ * settles left to right. Cells are updated directly in the DOM: that many would be a lot of React state.
  */
 export function Flaps({ text, play, delay = 0, active }: { text: string; play: number; delay?: number; active: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -78,56 +70,97 @@ export function Flaps({ text, play, delay = 0, active }: { text: string; play: n
 interface ProjectBoardProps {
   projects: Project[];
   focusId?: string | null;
+  /** True while something covers the board */
+  paused?: boolean;
   onOpen: (project: Project) => void;
 }
 
 /** Every project on one departures board, with the highlighted one shown beside it */
-export function ProjectBoard({ projects, focusId, onOpen }: ProjectBoardProps) {
+export function ProjectBoard({ projects, focusId, paused, onOpen }: ProjectBoardProps) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: '-20% 0px' });
+  const watching = useInView(ref, { margin: '-25% 0px' });
+  const reduce = useReducedMotion();
+  // The board plays by itself until the visitor picks something; a resting mouse only pauses it
+  const [taken, setTaken] = useState(false);
+  const [hovered, setHovered] = useState(false);
   const [activeId, setActiveId] = useState(projects[0].id);
+  // The project on the pass; follows the highlighted row once it settles
+  const [shownId, setShownId] = useState(projects[0].id);
   // How many times each row has been flipped by hovering it
   const [flips, setFlips] = useState<Record<string, number>>({});
 
   useEffect(() => {
-    if (focusId) setActiveId(focusId);
+    if (!focusId) return;
+    setActiveId(focusId);
+    setTaken(true);
   }, [focusId]);
 
-  // Fetch the other pictures ahead of time, so hovering a row responds at once
-  useEffect(() => {
-    if (!inView || !window.matchMedia('(min-width: 1024px)').matches) return;
-    projects.forEach((p) => (new Image().src = preview(p)));
-  }, [inView, projects]);
-
   const active = projects.find((p) => p.id === activeId) ?? projects[0];
-  const stock = active.image.startsWith('http');
 
-  const select = (id: string) => {
-    if (id === activeId) return;
-    setActiveId(id);
-    setFlips((f) => ({ ...f, [id]: (f[id] ?? 0) + 1 }));
-  };
+  const select = (id: string) => id !== activeId && setActiveId(id);
+  const shown = projects.find((p) => p.id === shownId) ?? active;
+
+  useEffect(() => {
+    if (activeId === shownId) return;
+    const timer = setTimeout(() => {
+      setShownId(activeId);
+      setFlips((f) => ({ ...f, [activeId]: (f[activeId] ?? 0) + 1 }));
+    }, SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [activeId, shownId]);
+
+  const index = projects.indexOf(active);
+  const next = projects[(index + 1) % projects.length];
+
+  // Fetch pictures ahead of time: all of them where rows can be hovered, otherwise just the next one
+  useEffect(() => {
+    if (!inView) return;
+    const wide = window.matchMedia('(min-width: 1024px)').matches;
+    (wide ? projects : [next]).forEach((p) => {
+      const img = new Image();
+      img.src = preview(p);
+      // Unpacked now, so nothing stalls when its pass prints
+      img.decode().catch(() => undefined);
+    });
+  }, [inView, projects, next]);
+
+  useEffect(() => {
+    if (!watching || taken || hovered || paused || reduce) return;
+    const timer = setTimeout(() => setActiveId(next.id), SHOW_MS);
+    return () => clearTimeout(timer);
+  }, [watching, taken, hovered, paused, reduce, next.id]);
 
   return (
-    <div ref={ref} className="grid gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-12">
-      <ul className="border-t border-border">
+    <div
+      ref={ref}
+      onPointerEnter={(e) => e.pointerType === 'mouse' && setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+      onPointerDown={() => setTaken(true)}
+      className="grid gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-12">
+      <ul className="order-last border-t border-border lg:order-none">
         {projects.map((p, i) => {
           const isActive = p.id === active.id;
+          const group = projectGroup(p);
           return (
-            <li key={p.id} className="border-b border-border">
+            <li key={p.id} className="border-b border-border" style={{ '--signal-h': GROUP_HUE[group] } as React.CSSProperties}>
               <button
                 type="button"
                 onPointerMove={(e) => movedByHand(e) && select(p.id)}
-                onFocus={() => select(p.id)}
+                onFocus={(e) => {
+                  // Keyboard users have taken over; focus coming back from a closed panel changes nothing
+                  if (e.currentTarget.matches(':focus-visible')) setTaken(true);
+                  select(p.id);
+                }}
                 onClick={() => onOpen(p)}
-                className="flex min-h-[52px] w-full cursor-pointer items-center gap-4 py-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="flex min-h-[52px] w-full lg:min-h-[54px] cursor-pointer items-center gap-4 py-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <span className="sr-only">{p.title}. Open details.</span>
-                <Flaps text={BOARD_NAMES[p.id] ?? p.title} play={inView ? 1 + (flips[p.id] ?? 0) : 0} delay={flips[p.id] ? 0 : i * 90} active={isActive} />
+                <Flaps text={boardName(p)} play={inView ? 1 + (flips[p.id] ?? 0) : 0} delay={flips[p.id] ? 0 : i * 90} active={isActive} />
                 <span className={cn('hidden flex-1 truncate text-sm transition-colors sm:block', isActive ? 'text-foreground' : 'text-muted-foreground')}>
                   {p.category}
                 </span>
-                <span className="hidden w-20 text-sm text-muted-foreground xl:block">{GROUP_LABEL[projectGroup(p)]}</span>
+                <span className="hidden w-20 text-sm text-[hsl(var(--signal-h)_85%_72%)] xl:block">{GROUP_LABEL[group]}</span>
                 <span className={cn('ml-auto w-14 text-right text-sm font-semibold', p.liveUrl ? 'text-accent' : 'text-muted-foreground')}>
                   {p.liveUrl ? 'Live' : 'Private'}
                 </span>
@@ -137,34 +170,15 @@ export function ProjectBoard({ projects, focusId, onOpen }: ProjectBoardProps) {
         })}
       </ul>
 
-      {/* Highlighted project (phones go straight to the details panel instead) */}
-      <div className="hidden lg:block">
-        <PictureFlaps src={preview(active)} stock={stock} className="aspect-[16/10] rounded-xl" />
-        <div className="min-h-[15rem] pt-6">
-          <h3 className="text-2xl leading-tight">{active.title}</h3>
-          <p className="mt-3 max-w-[60ch] leading-relaxed text-muted-foreground">{active.description}</p>
-          <p className="mt-3 text-sm text-foreground/80">{active.techStack.slice(0, 6).join(', ')}</p>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <Button onClick={() => onOpen(active)} className="cursor-pointer rounded-full px-5 font-semibold">
-              How it's built
-            </Button>
-            {active.liveUrl && (
-              <Button asChild variant="outline" className="rounded-full px-5 font-semibold">
-                <a href={active.liveUrl} target="_blank" rel="noopener noreferrer">
-                  Visit <ArrowUpRight className="size-4" />
-                </a>
-              </Button>
-            )}
-            {active.githubUrl && (
-              <Button asChild variant="outline" className="rounded-full px-5 font-semibold">
-                <a href={active.githubUrl} target="_blank" rel="noopener noreferrer">
-                  <Github className="size-4" /> Code
-                </a>
-              </Button>
-            )}
-          </div>
-        </div>
-      </div>
+      <ProjectPass
+        project={shown}
+        name={boardName(shown)}
+        group={GROUP_LABEL[projectGroup(shown)]}
+        hue={GROUP_HUE[projectGroup(shown)]}
+        image={preview(shown)}
+        ready={inView}
+        onOpen={onOpen}
+      />
     </div>
   );
 }

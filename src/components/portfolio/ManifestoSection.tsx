@@ -38,7 +38,7 @@ const STAGES: { id: MakingStage; label: string; caption: string; tags: string }[
     id: 'live',
     label: 'Live',
     caption: 'People open it and use it, like the Air India ops portal and the RIDE dispatch platform.',
-    tags: '10+ projects shipped',
+    tags: '12 projects shipped',
   },
 ];
 

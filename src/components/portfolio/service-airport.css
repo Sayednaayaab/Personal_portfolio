@@ -1,0 +1,59 @@
+/* The model airport for services (ServiceAirport.tsx). --u is one unit of the photo, which is 1800 x 610; --x and --y count from its middle. */
+/* Not inherited, so following the jet restyles one element instead of the whole field */
+@property --cam { syntax: '<number>'; inherits: false; initial-value: 0; }
+.airport { --u: max(100vw / 1800, min(100vw / 1440, (100svh - 290px) / 610)); position: relative; height: calc(610 * var(--u)); overflow: hidden; user-select: none; }
+/* The lawn melts into the page above and below */
+.airport::after { content: ''; position: absolute; inset: -1px 0; pointer-events: none; background: linear-gradient(hsl(var(--background)), transparent 13%, transparent 96%, hsl(var(--background))); }
+.airport img { display: block; max-width: none; pointer-events: none; }
+.airport-field { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.airport-photo { position: absolute; left: calc(-900 * var(--u)); top: calc(-305 * var(--u)); width: calc(1800 * var(--u)); height: calc(610 * var(--u)); }
+
+/* ---- Lights on ---- */
+.airport-lit { position: absolute; left: calc((var(--x) - 180) * var(--u)); top: calc((var(--y) - 240) * var(--u)); width: calc(360 * var(--u)); height: calc(340 * var(--u)); opacity: 0; transition: opacity 0.45s ease-out; }
+.airport-lit-front { top: calc((var(--y) - 130) * var(--u)); height: calc(230 * var(--u)); }
+.airport-lit-on { opacity: 1; }
+.airport-beacon { position: absolute; left: calc((var(--x) - 15) * var(--u)); top: calc((var(--y) - 15) * var(--u)); width: calc(30 * var(--u)); height: calc(30 * var(--u)); border-radius: 50%; background: radial-gradient(closest-side, hsl(14 100% 78%), hsl(14 100% 55% / 0.5) 30%, transparent); animation: beacon 1.8s ease-in-out infinite; }
+@keyframes beacon { 0%, 55%, 100% { opacity: 0; } 20% { opacity: 1; } }
+/* A flash that runs down the runway lights, showing pilots the way in */
+.airport-chase { position: absolute; left: 0; top: calc((var(--y) - 14) * var(--u)); width: calc(28 * var(--u)); height: calc(28 * var(--u)); border-radius: 50%; background: radial-gradient(closest-side, #fff, hsl(40 100% 80% / 0.55) 28%, transparent); transform: translateX(calc(-950 * var(--u))); animation: chase 2.4s steps(38) infinite; }
+@keyframes chase { to { transform: translateX(calc(950 * var(--u))); } }
+
+/* ---- The jet: 64 photos, one for every direction, on a sheet of 8 x 8 ---- */
+.airport-jet { position: absolute; z-index: 3; left: calc(-55 * var(--u)); top: calc(-45 * var(--u)); width: calc(110 * var(--u)); height: calc(90 * var(--u)); overflow: hidden; pointer-events: none; will-change: transform; }
+.airport-jet img { width: 800%; height: 800%; will-change: transform; }
+/* Another one lands now and then */
+.airport-arrival { position: absolute; z-index: 3; left: 0; top: calc(var(--y) * var(--u)); transform: translateX(calc(-1100 * var(--u))) scale(1.3); animation: arrival 15s 3s linear infinite; }
+@keyframes arrival { 0% { transform: translateX(calc(-1100 * var(--u))) scale(1.3); animation-timing-function: cubic-bezier(0.2, 0.5, 0.6, 1); } 40%, 100% { transform: translateX(calc(1100 * var(--u))) scale(1.3); } }
+
+/* ---- Name tags ---- */
+.airport-tag { position: absolute; z-index: 2; left: calc(var(--x) * var(--u)); top: calc((var(--y) - 5) * var(--u)); transform: translate(-50%, -100%); padding: 6px 4px calc(9 * var(--u)); cursor: pointer; outline: none; }
+.airport-tag span { display: block; padding: 0 0.85em; border-radius: 99px; font-size: max(12px, calc(15 * var(--u))); font-weight: 700; line-height: 1.85; white-space: nowrap; color: hsl(150 25% 95%); background: hsl(155 38% 6% / 0.86); transition: transform 0.15s ease-out, background-color 0.15s; }
+.airport-tag i { position: absolute; left: calc(50% - 1px); bottom: 0; width: 2px; height: calc(10 * var(--u)); background: hsl(150 25% 95% / 0.7); }
+.airport-tag:is(:hover, :focus-visible) span { transform: scale(1.08); background: hsl(155 30% 20%); }
+.airport-tag:focus-visible span { outline: 2px solid hsl(150 30% 96%); outline-offset: 2px; }
+.airport-tag[aria-pressed='true'] { z-index: 2; }
+.airport-tag[aria-pressed='true'] span { color: hsl(var(--signal-h) 80% 8%); background: var(--signal); }
+.airport-tag[aria-pressed='true'] i { background: var(--signal); }
+
+/* ---- Details ---- */
+.airport-picks { display: none; }
+.airport-info { display: grid; gap: 1.5rem; padding-top: 1.5rem; opacity: 0; visibility: hidden; transform: translateY(10px); transition: opacity 0.12s, visibility 0s 0.12s, transform 0s 0.12s; }
+.airport-info-on { opacity: 1; visibility: visible; transform: none; transition: opacity 0.3s 0.1s, transform 0.35s 0.1s ease-out, visibility 0s; }
+@media (min-width: 640px) { .airport-info ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.75rem; align-content: start; } }
+@media (min-width: 1024px) { .airport-info { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.25fr) auto; gap: 3rem; align-items: start; } }
+
+/* ---- Phones and small tablets: a close-up, and the camera follows the jet ---- */
+@media (max-width: 899px) {
+  .airport { --u: max(0.62px, 100vw / 1100); }
+  .airport-field { transform: translateX(clamp(50vw - 900 * var(--u), var(--cam) * var(--u), 900 * var(--u) - 50vw)); will-change: transform; }
+  .airport-picks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
+  .airport-picks button { height: 44px; border-radius: 12px; cursor: pointer; outline: none; font-size: 13px; font-weight: 650; font-stretch: 84%; white-space: nowrap; color: hsl(150 15% 80%); background: hsl(var(--secondary)); }
+  .airport-picks button[aria-pressed='true'] { color: hsl(var(--signal-h) 80% 8%); background: var(--signal); }
+  .airport-picks button:focus-visible { outline: 2px solid hsl(150 30% 96%); }
+}
+
+.airport-asleep :is(.airport-beacon, .airport-chase, .airport-arrival) { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .airport *, .airport-info { animation: none !important; transition: none !important; }
+  .airport-chase, .airport-arrival { display: none; }
+}

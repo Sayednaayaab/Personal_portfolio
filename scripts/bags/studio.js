@@ -444,11 +444,11 @@ function camera(frame) {
 }
 
 /** Averages many renders with the lamps moved around, which gives soft shadows, contact shadows and smooth edges */
-async function photo(group, frame, scale, { shadowFloor = true, samples = 96, env = 0.62, sun = 1 } = {}) {
+async function photo(group, frame, scale, { shadowFloor = true, samples = 96, env = 0.62, sun = 1, reach = 520, view, keyAt = [-230, 1050, 820], keyTint = '#fff4ea', skyTint = '#dcefe6', skyPower = 1.5 * sun } = {}) {
   const w = Math.round((frame[1] - frame[0]) * scale), h = Math.round((frame[3] - frame[2]) * scale);
   renderer.setPixelRatio(1);
   renderer.setSize(w, h);
-  const cam = camera(frame);
+  const cam = view?.cam ?? camera(frame);
   const scene = new THREE.Scene();
   scene.environment = environment;
   scene.environmentIntensity = env;
@@ -463,14 +463,14 @@ async function photo(group, frame, scale, { shadowFloor = true, samples = 96, en
     const l = new THREE.DirectionalLight(color, power);
     l.castShadow = true;
     l.shadow.mapSize.set(2048, 2048);
-    Object.assign(l.shadow.camera, { left: -520, right: 520, top: 520, bottom: -520, near: 1, far: 3000 });
+    Object.assign(l.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 3000 });
     l.shadow.bias = -0.0006;
     l.shadow.normalBias = 1.2;
     scene.add(l, l.target);
     l.target.position.set(0, 140, 0);
     return l;
   };
-  const key = lamp('#fff4ea', 2.5 * sun), sky = lamp('#dcefe6', 1.5 * sun);
+  const key = lamp(keyTint, 2.5 * sun), sky = lamp(skyTint, skyPower);
   const one = floatTarget(w, h, true), sum = floatTarget(w, h, false);
   renderer.setRenderTarget(sum);
   renderer.setClearColor(0, 0);
@@ -478,8 +478,9 @@ async function photo(group, frame, scale, { shadowFloor = true, samples = 96, en
   const add = quad('uniform sampler2D t; void main(){ gl_FragColor = texture2D(t, v); }', { t: { value: one.texture } }, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, transparent: true });
   const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
   for (let i = 1; i <= samples; i++) {
+    view?.move?.(halton(i, 19), halton(i, 23));
     cam.setViewOffset(w, h, halton(i, 2) - 0.5, halton(i, 3) - 0.5, w, h);
-    key.position.set(-230 + (halton(i, 5) - 0.5) * 380, 1050 + (halton(i, 7) - 0.5) * 200, 820 + (halton(i, 11) - 0.5) * 420);
+    key.position.set(keyAt[0] + (halton(i, 5) - 0.5) * 380, keyAt[1] + (halton(i, 7) - 0.5) * 200, keyAt[2] + (halton(i, 11) - 0.5) * 420);
     const a = halton(i, 13) * Math.PI * 2, z = 0.12 + halton(i, 17) * 0.88, rr = Math.sqrt(1 - z * z);
     sky.position.set(Math.cos(a) * rr * 1200, 140 + z * 1200, Math.sin(a) * rr * 1200 + 250);
     renderer.autoClear = true;

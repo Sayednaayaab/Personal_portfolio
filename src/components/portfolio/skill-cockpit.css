@@ -1,0 +1,99 @@
+/* The flight deck for skills (SkillCockpit.tsx). --u is one unit of the 3D studio; --x and --y count from the middle of the deck, y up. */
+.cockpit { --w: 1800; --h: 720; --top: 360; --cap-w: 120; --cap-h: 88; --u: max(100vw / 1800, min(100vw / 1440, (100svh - 84px) / 720)); position: relative; width: 100%; height: calc(var(--h) * var(--u)); overflow: hidden; user-select: none; background: hsl(155 25% 10%); }
+.cockpit img { display: block; max-width: none; pointer-events: none; }
+.cockpit button { cursor: pointer; outline: none; }
+.cockpit-deck { position: absolute; left: 50%; top: 0; width: calc(var(--w) * var(--u)); height: 100%; margin-left: calc(var(--w) * var(--u) / -2); }
+
+/* ---- Out of the window: the runway, leaning and slowly rolling closer ---- */
+.cockpit-view { position: absolute; left: 50%; top: 0; width: calc(1760 * var(--u)); height: calc(262 * var(--u)); margin-left: calc(-880 * var(--u)); overflow: hidden; }
+.cockpit-lean { position: absolute; left: -7%; width: 114%; top: calc(-222 * var(--u)); transform: rotate(var(--bank)); transform-origin: 50% 74%; transition: transform 1.8s cubic-bezier(0.3, 0, 0.2, 1); }
+.cockpit-lean img { width: 100%; height: auto; transform-origin: 50% 74%; animation: taxi 26s ease-in-out infinite alternate; }
+@keyframes taxi { to { transform: scale(1.14); } }
+/* Last light catching the hood and the top of the panel */
+.cockpit-dusk { position: absolute; left: 0; right: 0; top: calc(236 * var(--u)); height: calc(120 * var(--u)); background: radial-gradient(50% 100% at 50% 0, hsl(26 90% 62% / 0.17), transparent); pointer-events: none; }
+
+/* ---- Dials ---- */
+.dial { position: absolute; left: calc(50% + var(--x) * var(--u)); top: calc((var(--top) - var(--y)) * var(--u)); width: calc(94 * var(--u)); height: calc(94 * var(--u)); margin: calc(-47 * var(--u)); border-radius: 50%; overflow: hidden; }
+.dial::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(160deg, hsl(0 0% 100% / 0.22), transparent 42%); box-shadow: inset 0 calc(3 * var(--u)) calc(9 * var(--u)) hsl(0 0% 0% / 0.75); }
+.dial svg { position: absolute; inset: 0; fill: none; stroke: hsl(150 20% 94%); stroke-width: 2.4; stroke-linecap: round; }
+.dial circle { fill: var(--signal); stroke: none; }
+.dial path:first-child { stroke: var(--signal); stroke-width: 3.4; }
+.dial-clock path:first-child { stroke: inherit; stroke-width: 2.4; }
+.dial text { fill: hsl(150 15% 72%); stroke: none; font-size: 10px; font-weight: 600; text-anchor: middle; }
+.dial .hand-h { stroke-width: 4; }
+.dial .hand-m { stroke: var(--signal); }
+.horizon { position: absolute; inset: -20%; background: linear-gradient(hsl(200 55% 46%) 49.2%, hsl(0 0% 96%) 49.2% 50.8%, hsl(24 45% 26%) 50.8%); transform: rotate(calc(var(--bank) * 5)); transition: transform 1.8s cubic-bezier(0.3, 0, 0.2, 1); }
+
+/* ---- Centre screen ---- */
+.cockpit-screen { position: absolute; left: calc(50% - 198 * var(--u)); top: calc(310 * var(--u)); width: calc(396 * var(--u)); height: calc(372 * var(--u)); border-radius: calc(4 * var(--u)); overflow: hidden; color: hsl(150 25% 94%); background: radial-gradient(90% 80% at 50% 35%, hsl(158 45% 13%), hsl(158 50% 6%)); opacity: 0; }
+.cockpit-on .cockpit-screen { opacity: 1; animation: screen-on 0.7s 0.15s backwards; }
+@keyframes screen-on { 0% { opacity: 0; } 18% { opacity: 0.7; } 30% { opacity: 0.1; } 55% { opacity: 0.85; } 68% { opacity: 0.5; } }
+.cockpit-glass { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(118deg, hsl(0 0% 100% / 0.07) 34%, transparent 34.3%); box-shadow: inset 0 0 calc(26 * var(--u)) hsl(0 0% 0% / 0.6); }
+.cockpit-page { padding: calc(24 * var(--u)) calc(26 * var(--u)); animation: page-in 0.24s ease-out; }
+@keyframes page-in { from { opacity: 0; transform: translateY(calc(8 * var(--u))); } }
+.cockpit-title { display: flex; align-items: center; gap: calc(18 * var(--u)); }
+.cockpit-title svg { width: calc(66 * var(--u)); height: calc(66 * var(--u)); }
+.cockpit-title h3 { font-size: calc(33 * var(--u)); line-height: 1.08; }
+.cockpit-title p { margin-top: calc(4 * var(--u)); font-size: calc(17 * var(--u)); color: hsl(150 14% 74%); }
+.cockpit-label { margin-top: calc(22 * var(--u)); padding-bottom: calc(7 * var(--u)); font-size: calc(15.5 * var(--u)); font-weight: 650; color: hsl(var(--signal-h) 100% 68%); }
+.cockpit-page li button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: calc(10 * var(--u)); height: calc(41 * var(--u)); border-top: 1px solid hsl(150 25% 90% / 0.16); font-size: calc(16.5 * var(--u)); font-weight: 600; text-align: left; }
+.cockpit-page li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cockpit-page li svg { flex: none; width: calc(18 * var(--u)); height: calc(18 * var(--u)); transition: transform 0.15s; }
+.cockpit-page li button:is(:hover, :focus-visible) { color: hsl(var(--signal-h) 100% 72%); }
+.cockpit-page li button:is(:hover, :focus-visible) svg { transform: translate(2px, -2px); }
+.cockpit-more, .cockpit-text { font-size: calc(15.5 * var(--u)); color: hsl(150 14% 74%); }
+.cockpit-more { padding-top: calc(6 * var(--u)); }
+.cockpit-text { font-size: calc(17 * var(--u)); line-height: 1.5; }
+.cockpit-detail { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; padding-top: calc(10 * var(--u)); border-top: 1px solid hsl(150 25% 90% / 0.16); font-size: calc(16 * var(--u)); line-height: 1.5; color: hsl(150 14% 78%); }
+
+/* ---- Switches ---- */
+.plate-name { position: absolute; left: calc(50% + var(--x) * var(--u)); top: calc((var(--top) - var(--y)) * var(--u)); transform: translate(-50%, -50%); font-size: calc(16 * var(--u)); font-weight: 700; line-height: 1; color: hsl(150 20% 88%); }
+.switch { position: absolute; left: calc(50% + (var(--x) - var(--cap-w) / 2) * var(--u)); top: calc((var(--top) - var(--y) - var(--cap-h) / 2) * var(--u)); width: calc(var(--cap-w) * var(--u)); height: calc(var(--cap-h) * var(--u)); transition: transform 0.12s ease-out; }
+.switch > img { width: 100%; height: 100%; }
+.switch[aria-pressed='true'] { transform: translateY(calc(1.5 * var(--u))) scale(0.97); }
+.switch-face { position: absolute; inset: calc(12 * var(--u)) calc(13.5 * var(--u)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(6 * var(--u)); border-radius: calc(4 * var(--u)); color: hsl(150 20% 94%); opacity: 0.12; isolation: isolate; }
+.switch-face::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: radial-gradient(closest-side, var(--tint), transparent); opacity: 0.17; }
+.switch-face svg { width: calc(27 * var(--u)); height: calc(27 * var(--u)); color: var(--tint); }
+.switch-face b { font-size: calc(14 * var(--u)); font-weight: 650; font-stretch: 88%; line-height: 1; white-space: nowrap; }
+.cockpit-on .switch-face { opacity: 1; animation: switch-on 0.4s calc(0.35s + var(--i) * 45ms) backwards; }
+@keyframes switch-on { 0% { opacity: 0.12; } 30% { opacity: 1; } 50% { opacity: 0.35; } }
+/* Lit: the whole cap glows and spills light on the panel around it */
+.switch::after { content: ''; position: absolute; z-index: -1; inset: -34%; background: radial-gradient(closest-side, hsl(var(--signal-h) 100% 55% / 0.6), transparent); opacity: 0; transition: opacity 0.15s; }
+.cockpit-on .switch[aria-pressed='true'] { z-index: 1; }
+.cockpit-on .switch[aria-pressed='true']::after { opacity: 1; }
+.cockpit-on .switch[aria-pressed='true'] .switch-face { color: hsl(var(--signal-h) 80% 8%); }
+.cockpit-on .switch[aria-pressed='true'] .switch-face::before { opacity: 1; background: radial-gradient(110% 110% at 50% 40%, hsl(calc(var(--signal-h) + 12) 100% 66%), var(--signal) 70%); }
+.cockpit-on .switch[aria-pressed='true'] svg { color: inherit; }
+.switch:focus-visible .switch-face, .cockpit-page li button:focus-visible, .cockpit-tabs button:focus-visible { outline: 2px solid hsl(150 30% 96%); outline-offset: 2px; }
+
+/* ---- Phones and small tablets: one panel of switches at a time ---- */
+@media (max-width: 899px) {
+  .cockpit { --w: 640; --h: 672; --top: 320; --cap-w: 96; --cap-h: 78; --u: max(100vw / 640, min(100vw / 390, 1.3px)); }
+  .cockpit-view { width: calc(630 * var(--u)); height: calc(160 * var(--u)); margin-left: calc(-315 * var(--u)); }
+  .cockpit-lean { top: calc(-250 * var(--u)); }
+  .cockpit-lean, .cockpit-lean img { transform-origin: 50% 34.7%; }
+  .cockpit-dusk { top: calc(140 * var(--u)); }
+  .cockpit-screen { left: calc(50% - 167 * var(--u)); top: calc(217 * var(--u)); width: calc(334 * var(--u)); height: calc(206 * var(--u)); }
+  .cockpit-page { padding: calc(14 * var(--u)) calc(18 * var(--u)); }
+  .cockpit-title { gap: calc(13 * var(--u)); }
+  .cockpit-title svg { width: calc(44 * var(--u)); height: calc(44 * var(--u)); }
+  .cockpit-title h3 { font-size: calc(23 * var(--u)); }
+  .cockpit-title p { margin-top: calc(2 * var(--u)); font-size: calc(14 * var(--u)); }
+  .cockpit-label { margin-top: calc(9 * var(--u)); padding-bottom: calc(4 * var(--u)); font-size: calc(13.5 * var(--u)); }
+  .cockpit-page li button { height: calc(36 * var(--u)); font-size: calc(14.5 * var(--u)); }
+  .cockpit-more { position: absolute; right: calc(18 * var(--u)); top: calc(69 * var(--u)); padding: 0; font-size: calc(13.5 * var(--u)); }
+  .cockpit-text { font-size: calc(15 * var(--u)); }
+  .cockpit-detail { -webkit-line-clamp: 2; padding-top: calc(5 * var(--u)); font-size: calc(13 * var(--u)); line-height: 1.4; }
+  .cockpit-tabs { position: absolute; left: 0; right: 0; top: calc(450 * var(--u)); display: flex; justify-content: center; gap: calc(6 * var(--u)); }
+  .cockpit-tabs button { height: calc(42 * var(--u)); padding: 0 calc(14 * var(--u)); border-radius: 99px; font-size: calc(14.5 * var(--u)); font-weight: 650; color: hsl(150 15% 78%); background: hsl(155 25% 8%); }
+  .cockpit-tabs button[aria-pressed='true'] { color: hsl(155 40% 8%); background: hsl(150 25% 93%); }
+  .switch-face { inset: calc(9 * var(--u)) calc(10 * var(--u)); gap: calc(5 * var(--u)); }
+  .switch-face svg { width: calc(23 * var(--u)); height: calc(23 * var(--u)); }
+  .switch-face b { font-size: calc(12 * var(--u)); font-stretch: 80%; }
+}
+
+.cockpit-asleep .cockpit-lean img { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .cockpit *, .cockpit *::before, .cockpit *::after { animation: none !important; transition: none !important; }
+  .cockpit-lean, .horizon { transform: none; }
+}
