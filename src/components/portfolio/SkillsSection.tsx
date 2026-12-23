@@ -13,8 +13,8 @@ import {
 } from 'lucide-react';
 import { services, ServiceItem } from '@/data/developer';
 import { SectionHeading } from '@/components/ui/SectionHeading';
-import { SkillTank } from './SkillTank';
-import { ServicesExplorer } from './ServicesExplorer';
+import { SkillScanner } from './SkillScanner';
+import { ServiceMachine } from './ServiceMachine';
 import { ServiceDetailsDialog } from './ServiceDetailsDialog';
 
 export function SkillsSection() {
@@ -51,13 +51,13 @@ export function SkillsSection() {
   return (
     <section id="skills" className="section-padding relative overflow-hidden">
       <div className="container-custom">
-        <SectionHeading title="What I work with" className="mb-6 md:mb-8">Pick an area and its tools float up. You can throw them, too.</SectionHeading>
+        <SectionHeading title="What I work with" className="mb-6 md:mb-8">My tools, straight through airport security. Pick a bag to see what is inside.</SectionHeading>
       </div>
-      <SkillTank />
+      <SkillScanner />
 
       <div className="container-custom pt-20 md:pt-28">
-        <SectionHeading as="h3" title="What I can do for you">Eight ways to put me to work.</SectionHeading>
-        <ServicesExplorer services={services} getIcon={getServiceIcon} onOpen={setSelectedService} onInquire={handleInquire} />
+        <SectionHeading as="h3" title="What I can do for you">Eight ways to put me to work. Press one and it drops.</SectionHeading>
+        <ServiceMachine services={services} onOpen={setSelectedService} onInquire={handleInquire} />
       </div>
 
       {/* Detailed Service Specification Dialog */}

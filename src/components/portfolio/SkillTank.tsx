@@ -29,16 +29,34 @@ interface Ball {
   y: number;
   vx: number;
   vy: number;
+  /** Current radius, easing towards `big` when its area is chosen and `small` when not */
   r: number;
+  big: number;
+  small: number;
   category: CategoryId;
+  /** Its own place at the surface, so a crowd never has to fight for room */
+  slot: number;
+  row: number;
+  /** Steps left before it shoots up */
+  wait: number;
+  launching: boolean;
+}
+
+interface Drop {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
 }
 
 const proficiency = (level: number) => (level >= 90 ? 'advanced' : level >= 80 ? 'proficient' : 'working knowledge');
 const initials = (name: string) => name.slice(0, 2).toUpperCase();
 
 /**
- * Every skill is a ball in a tank of liquid. The chosen area is buoyant and bobs to the surface while
- * the rest sinks. Balls collide, make waves, and can be grabbed and thrown.
+ * Every skill is a ball in a tank of liquid. The chosen area swells, bursts out of the liquid one ball after
+ * another and settles in its own places at the surface; the rest shrinks and sinks. Balls make waves and can
+ * be grabbed and thrown.
  */
 export function SkillTank() {
   const reduce = useReducedMotion();
@@ -83,27 +101,57 @@ export function SkillTank() {
     let owed = 0;
     let clock = 0;
     let balls: Ball[] = [];
+    let drops: Drop[] = [];
+    let floating: CategoryId | null = null;
     const wave = new Float32Array(POINTS);
     const speed = new Float32Array(POINTS);
 
     const cell = (x: number) => Math.min(POINTS - 1, Math.max(0, Math.round((x / W) * (POINTS - 1))));
     const surface = (x: number) => rest + wave[cell(x)] + Math.sin(x * 0.006 + clock * 0.02) * 5;
 
+    const splash = (x: number, force: number) => {
+      for (let n = 0; n < 9 && drops.length < 120; n++) {
+        drops.push({ x: x + (Math.random() - 0.5) * 30, y: surface(x), vx: (Math.random() - 0.5) * force * 0.9, vy: -force * (0.4 + Math.random() * 0.7), r: 2 + Math.random() * 5 });
+      }
+      speed[cell(x)] -= force * 0.8;
+    };
+
     const step = () => {
       clock++;
+      if (floating !== activeRef.current) {
+        floating = activeRef.current;
+        let order = 0;
+        for (const b of balls) {
+          b.launching = b.category === floating;
+          b.wait = b.launching ? order++ * 7 : 0;
+        }
+      }
       const grab = grabRef.current;
       balls.forEach((b, i) => {
         if (grab?.i === i) {
           b.vx = (grab.x - b.x) * 0.3;
           b.vy = (grab.y - b.y) * 0.3;
         } else {
+          const chosen = b.category === floating;
+          if (b.wait > 0) b.wait--;
+          const up = chosen && b.wait === 0;
+          b.r += ((up ? b.big : b.small) - b.r) * 0.09;
           const top = surface(b.x);
           const under = Math.min(1, Math.max(0, (b.y + b.r - top) / (2 * b.r)));
-          const lift = b.category === activeRef.current ? 1.85 : 0.86;
-          b.vy += GRAVITY * (1 - under * lift);
+          // Balls in the second row float one ball lower
+          const level = up && !b.launching ? top + b.row * (b.big * 2 + 8) : top;
+          const held = Math.min(1, Math.max(0, (b.y + b.r - level) / (2 * b.r)));
+          b.vy += GRAVITY * (1 - held * (up ? (b.launching ? 2.5 : 1.85) : 0.8));
+          if (up) b.vx += (b.slot - b.x) * 0.0032;
           b.vx += Math.sin(clock * 0.011 + i * 2.1) * 0.012 * under;
-          b.vx *= 1 - 0.035 * under;
+          b.vx *= 1 - 0.055 * under;
           b.vy *= 1 - 0.055 * under;
+          if (up && b.launching && b.vy < 0 && b.y < top) {
+            b.launching = false;
+            splash(b.x, 8);
+          } else if (b.vy > 8 && under > 0 && under < 0.4) {
+            splash(b.x, 5);
+          }
           // Crossing the surface pushes it around
           if (under > 0 && under < 1) {
             const c = cell(b.x);
@@ -119,6 +167,8 @@ export function SkillTank() {
           const a = balls[i];
           for (let j = i + 1; j < balls.length; j++) {
             const b = balls[j];
+            // Rising and sinking balls pass each other; bumping is what used to trap them on small screens
+            if ((a.category === floating) !== (b.category === floating)) continue;
             const dx = b.x - a.x;
             const dy = b.y - a.y;
             const gap = a.r + b.r + 2;
@@ -150,13 +200,19 @@ export function SkillTank() {
         const pull = wave[Math.max(i - 1, 0)] + wave[Math.min(i + 1, POINTS - 1)] - 2 * wave[i];
         speed[i] = (speed[i] + pull * 0.2 - wave[i] * 0.012) * 0.975;
       }
+      for (const d of drops) {
+        d.vy += GRAVITY;
+        d.x += d.vx;
+        d.y += d.vy;
+      }
+      drops = drops.filter((d) => d.vy < 0 || d.y < surface(d.x));
       for (let i = 0; i < POINTS; i++) wave[i] = Math.max(-70, Math.min(70, wave[i] + speed[i]));
     };
 
     const paint = () => {
       balls.forEach((b, i) => {
         const el = ballRefs.current[i];
-        if (el) el.style.transform = `translate3d(${(b.x - b.r).toFixed(2)}px, ${(b.y - b.r).toFixed(2)}px, 0) rotate(${Math.max(-18, Math.min(18, b.vx * 4)).toFixed(1)}deg)`;
+        if (el) el.style.transform = `translate3d(${(b.x - b.big).toFixed(2)}px, ${(b.y - b.big).toFixed(2)}px, 0) rotate(${Math.max(-18, Math.min(18, b.vx * 4)).toFixed(1)}deg) scale(${(b.r / b.big).toFixed(3)})`;
       });
       canvases.forEach((canvas, layer) => {
         const ctx = canvas.getContext('2d')!;
@@ -189,6 +245,13 @@ export function SkillTank() {
           ctx.strokeStyle = signal(100, 92, 0.95);
           ctx.lineWidth = 3;
           ctx.stroke(top);
+          ctx.fillStyle = signal(100, 62);
+          ctx.beginPath();
+          for (const d of drops) {
+            ctx.moveTo(d.x + d.r, d.y);
+            ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+          }
+          ctx.fill();
         }
       });
     };
@@ -210,20 +273,36 @@ export function SkillTank() {
       const unit = Math.min(1, Math.max(0.56, W / 1250));
       balls = ALL.map((s, i) => {
         // Better known skills are bigger
-        const r = (34 + ((s.level - 70) / 25) * 24) * unit;
+        const weight = (s.level - 70) / 25;
+        const base = (34 + weight * 24) * unit;
+        // The chosen area spreads out over the full width, in two rows where one would be too tight
+        const group = skills[s.category];
+        const rows = W < 700 && group.length > 4 ? 2 : 1;
+        const perRow = Math.ceil(group.length / rows);
+        const room = W / perRow;
+        const place = group.findIndex((g) => g.name === s.name);
+        const row = place % rows;
+        const big = Math.min(base * (rows === 2 ? 1.9 : 1.35), room / 2 - 3);
+        const small = base * 0.8;
         const el = ballRefs.current[i];
         if (el) {
-          el.style.width = el.style.height = `${r * 2}px`;
-          el.style.fontSize = `${Math.max(9.5, r * 0.245)}px`;
+          el.style.width = el.style.height = `${big * 2}px`;
+          el.style.fontSize = `${Math.max(9.5, big * 0.245)}px`;
         }
         const old = balls[i];
         return {
-          x: old ? old.x * ratio : r + ((i * 0.618) % 1) * (W - 2 * r),
-          y: old ? Math.min(old.y, H - r) : -r - ((i * 0.37) % 1) * 700,
+          x: old ? old.x * ratio : small + ((i * 0.618) % 1) * (W - 2 * small),
+          y: old ? Math.min(old.y, H - small) : -small - ((i * 0.37) % 1) * 700,
           vx: 0,
           vy: 0,
-          r,
+          r: old ? (old.r / old.big) * big : small,
+          big,
+          small,
           category: s.category,
+          slot: (Math.floor(place / rows) + 0.5) * room,
+          row,
+          wait: old?.wait ?? 0,
+          launching: old?.launching ?? false,
         };
       });
       if (reduce) settleRef.current();
@@ -233,6 +312,7 @@ export function SkillTank() {
     settleRef.current = () => {
       for (let i = 0; i < 900; i++) step();
       wave.fill(0);
+      drops = [];
       paint();
     };
 
@@ -316,9 +396,9 @@ export function SkillTank() {
   const shown = ALL.find((s) => s.name === picked) ?? [...skills[activeId]].sort((a, b) => b.level - a.level)[0];
 
   return (
-    <div onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+    <div onPointerEnter={(e) => e.pointerType === 'mouse' && setPaused(true)} onPointerLeave={() => setPaused(false)}>
       <div className="container-custom relative z-10 flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
-        <div role="tablist" aria-label="Skill areas" className="flex flex-wrap gap-2">
+        <div role="tablist" aria-label="Skill areas" className="flex flex-wrap gap-1.5 sm:gap-2">
           {CATEGORIES.map((c, i) => (
             <button
               key={c.id}
@@ -327,7 +407,7 @@ export function SkillTank() {
               aria-selected={i === active}
               onClick={() => choose(i)}
               className={cn(
-                'h-11 cursor-pointer rounded-full px-5 text-base font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary',
+                'h-11 cursor-pointer rounded-full px-3 text-sm font-semibold sm:px-5 sm:text-base outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary',
                 i === active ? 'bg-foreground text-background' : 'bg-secondary text-muted-foreground hover:text-foreground'
               )}
             >
@@ -362,7 +442,7 @@ export function SkillTank() {
               onClick={() => setPicked(s.name)}
               className={cn(
                 'absolute left-0 top-0 flex cursor-grab touch-pan-y flex-col items-center justify-center gap-[0.35em] rounded-full border-2 bg-[hsl(155_34%_9%)] font-semibold leading-none outline-none transition-[border-color,color] duration-500 will-change-transform active:cursor-grabbing focus-visible:border-foreground',
-                lit ? 'border-[hsl(var(--signal-h)_95%_80%)] text-foreground' : 'border-transparent text-muted-foreground'
+                lit ? 'z-[1] border-[hsl(var(--signal-h)_95%_80%)] text-foreground' : 'border-transparent text-muted-foreground'
               )}
             >
               {brand ? (
@@ -374,7 +454,7 @@ export function SkillTank() {
             </button>
           );
         })}
-        <canvas ref={frontRef} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
+        <canvas ref={frontRef} aria-hidden="true" className="pointer-events-none absolute z-[2] inset-0 h-full w-full" />
       </div>
       <LiquidEdge className="text-background" />
     </div>

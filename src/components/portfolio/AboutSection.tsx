@@ -181,7 +181,7 @@ export function AboutSection() {
           <Button asChild size="lg" className="h-12 rounded-full px-6 text-base font-semibold">
             <a href={developerInfo.resumeUrl} download="Sayed_Mirchoni_Resume.pdf">
               <Download className="size-4" />
-              Download résumé
+              Download resume
             </a>
           </Button>
         </div>

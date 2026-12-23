@@ -1,0 +1,67 @@
+/* The vending machine for services (ServiceMachine.tsx). --u is one unit of the 3D studio; the front is 580 x 644. */
+.machine { --u: 0.94px; position: relative; width: calc(580 * var(--u)); height: calc(644 * var(--u)); margin: calc(24 * var(--u)) auto calc(34 * var(--u)); user-select: none; }
+.machine img { display: block; max-width: none; pointer-events: none; }
+.machine i { font-style: normal; }
+/* Shadow on the floor and light falling out of the window */
+.machine::before { content: ''; position: absolute; inset: auto -4% calc(-46 * var(--u)); height: calc(60 * var(--u)); background: radial-gradient(closest-side, hsl(155 60% 2% / 0.95), transparent); }
+.machine-inside { position: absolute; inset: 0; width: 100%; height: 100%; clip-path: inset(6% 4%); }
+.machine-cabinet { position: absolute; left: calc(-20 * var(--u)); top: calc(-40 * var(--u)); width: calc(620 * var(--u)); height: calc(724 * var(--u)); }
+
+/* ---- Shelves ---- */
+.product, .drop { position: absolute; left: calc((30 + var(--col) * 130) * var(--u)); top: calc((86 + var(--row) * 190) * var(--u)); width: calc(130 * var(--u)); height: calc(166 * var(--u)); }
+.product { cursor: pointer; outline: none; }
+.toy { position: absolute; left: 0; top: 0; width: calc(130 * var(--u)); height: calc(150 * var(--u)); transform-origin: 50% 50%; }
+.product > .toy { transition: transform 0.2s ease-out; }
+.product:is(:hover, :focus-visible) > .toy { transform: translateY(calc(-3 * var(--u))) scale(1.07); }
+.toy-shadow { position: absolute; left: 12%; top: calc(118 * var(--u)); width: 76%; height: calc(22 * var(--u)); background: radial-gradient(closest-side, hsl(155 50% 4% / 0.6), transparent); }
+.coil { position: absolute; left: 0; top: 0; width: calc(130 * var(--u)); height: calc(150 * var(--u)); background: url('/services/coil.webp') 0 0 / 1200% 100%; }
+.product-sold .coil { animation: coil 0.55s steps(12); }
+@keyframes coil { to { background-position-x: -1200%; } }
+.price { position: absolute; left: 0; right: 0; top: calc(137.5 * var(--u)); height: calc(27 * var(--u)); display: grid; place-items: center; color: hsl(155 40% 10%); font-size: calc(18.5 * var(--u)); font-weight: 750; font-stretch: 92%; line-height: 1; white-space: nowrap; }
+.price::before { content: ''; position: absolute; z-index: -1; inset: 0 calc(3 * var(--u)); border-radius: calc(5 * var(--u)); transition: background-color 0.18s; }
+.product { isolation: isolate; }
+.product:is(:hover, :focus-visible) .price::before { background: hsl(155 38% 6% / 0.14); }
+.product-sold .price { color: hsl(var(--signal-h) 70% 7%); }
+.product-sold .price::before, .product-sold:is(:hover, :focus-visible) .price::before { background: var(--signal); }
+/* The next one in line slides forward once the first has gone */
+.product-sold > .toy { animation: restock 0.45s 1.15s cubic-bezier(0.2, 0.9, 0.3, 1) backwards; }
+.product-sold > .toy-shadow { animation: restock-shadow 1.6s; }
+@keyframes restock { from { opacity: 0; transform: translateY(calc(-9 * var(--u))) scale(0.84); } }
+@keyframes restock-shadow { 0%, 25% { opacity: 1; } 34%, 74% { opacity: 0; } }
+
+/* ---- Pushed off the shelf, down past everything, into the tray ---- */
+.drop { pointer-events: none; --fall: calc((374 - var(--row) * 190) * var(--u)); --in: calc((1.5 - var(--col)) * 12 * var(--u)); /* rolls a little towards the middle */ }
+.drop .toy { transform: translate(var(--in), var(--fall)) rotate(82deg); animation: drop 1.35s linear; }
+@keyframes drop {
+  0% { transform: none; animation-timing-function: ease-in-out; }
+  34% { transform: translateY(calc(4 * var(--u))) scale(1.1); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  72% { transform: translate(var(--in), var(--fall)) rotate(66deg); animation-timing-function: cubic-bezier(0.1, 0.6, 0.5, 1); }
+  82% { transform: translate(var(--in), calc(var(--fall) - 17 * var(--u))) rotate(92deg); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); }
+  91% { transform: translate(var(--in), var(--fall)) rotate(79deg); }
+  96% { transform: translate(var(--in), calc(var(--fall) - 3 * var(--u))) rotate(83deg); }
+  100% { transform: translate(var(--in), var(--fall)) rotate(82deg); }
+}
+.flap { position: absolute; left: calc(27 * var(--u)); top: calc(494 * var(--u)); width: calc(526 * var(--u)); height: calc(31 * var(--u)); display: grid; place-items: center; transform-origin: 50% 0; border-bottom: calc(3 * var(--u)) solid hsl(150 15% 60% / 0.7); background: linear-gradient(hsl(155 20% 12% / 0.92), hsl(155 16% 30% / 0.6)); color: hsl(150 20% 88%); font-size: calc(16 * var(--u)); font-weight: 750; font-stretch: 118%; animation: flap 0.75s 0.9s; }
+@keyframes flap { 0%, 100% { transform: none; } 18% { transform: scaleY(0.62); } 45% { transform: scaleY(1.05); } 66% { transform: scaleY(0.9); } 84% { transform: scaleY(1.02); } }
+/* Whatever lay in the tray gets taken out first */
+.drop-taken { opacity: 0; animation: taken 0.4s ease-in; }
+.drop-taken .toy { animation: none; }
+@keyframes taken { from { opacity: 1; } 60% { opacity: 1; } to { opacity: 0; transform: translateY(calc(50 * var(--u))); } }
+
+.machine-glass { position: absolute; left: calc(25 * var(--u)); top: calc(59 * var(--u)); width: calc(530 * var(--u)); height: calc(400 * var(--u)); pointer-events: none; background: linear-gradient(115deg, transparent 30%, hsl(0 0% 100% / 0.08) 30.3% 41%, transparent 41.3% 44%, hsl(0 0% 100% / 0.06) 44.3% 47%, transparent 47.3%); box-shadow: inset 0 calc(12 * var(--u)) calc(24 * var(--u)) hsl(155 40% 6% / 0.4); }
+.machine-display { position: absolute; left: calc(37 * var(--u)); top: calc(15 * var(--u)); width: calc(330 * var(--u)); height: calc(32 * var(--u)); padding: 0 calc(12 * var(--u)); display: flex; align-items: center; gap: calc(12 * var(--u)); overflow: hidden; color: hsl(145 80% 72%); font-size: calc(21 * var(--u)); font-weight: 650; font-stretch: 112%; line-height: 1; white-space: nowrap; pointer-events: none; }
+.machine-display b { color: hsl(var(--signal-h) 100% 62%); font-weight: 800; }
+.machine-display span { animation: display 0.5s steps(3); }
+@keyframes display { 0%, 40% { opacity: 0; } }
+
+/* ---- Details ---- */
+.details { visibility: hidden; opacity: 0; }
+.details-on { visibility: visible; opacity: 1; }
+.details-on :is(h4, p, li) { animation: detail 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.details-on li { animation-delay: calc(0.12s + var(--i) * 0.06s); }
+@keyframes detail { from { opacity: 0; transform: translateY(18px); } }
+
+@media (min-width: 1280px) { .machine { --u: 1px; margin-left: 20px; } }
+@media (max-width: 700px) { .machine { --u: calc((100vw - 40px) / 600); } .price { font-size: calc(20.5 * var(--u)); font-stretch: 84%; } }
+.machine-asleep * { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) { .machine *, .details * { animation: none !important; transition: none !important; } }

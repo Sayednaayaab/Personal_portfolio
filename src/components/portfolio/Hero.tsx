@@ -45,7 +45,7 @@ export function Hero() {
             <Button size="lg" variant="outline" asChild className="h-12 rounded-full border-foreground/40 bg-background/40 px-6 text-base font-semibold hover:bg-foreground hover:text-background">
               <a href={developerInfo.resumeUrl} download="Sayed_Mirchoni_Resume.pdf">
                 <Download className="size-4" />
-                Résumé
+                Resume
               </a>
             </Button>
           </div>
