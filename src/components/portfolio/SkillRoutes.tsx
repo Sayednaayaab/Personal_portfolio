@@ -24,12 +24,22 @@ const tint = (name: string) => TINT[name] ?? skillIcons[name]?.color ?? '#eef5f1
 const plain = (t: string) => t.toLowerCase().replace(/\.js$|\s\d+$|\s/g, '');
 const uses = (stack: string[], skill: string) => stack.some((t) => plain(t) === plain(skill) || (skill === 'Firebase' && t.startsWith('Firebase')));
 
-const ALL = Object.values(skills)
-  .flat()
-  .map((s) => ({ ...s, to: projects.filter((p) => uses(p.techStack, s.name)).map((p) => p.id) }));
-/** Skills that fly somewhere, busiest first; the rest are listed as parked */
-const FLYING = ALL.filter((s) => s.to.length).sort((a, b) => b.to.length - a.to.length);
-const PARKED = ALL.filter((s) => !s.to.length);
+const AI = ['LLMs', 'RAG', 'n8n'];
+/** What each skill is for, so nobody has to know the names to tell them apart. Busiest first within a group. */
+const GROUPS = [
+  { title: 'Frontend', list: skills.frontend },
+  { title: 'Backend', list: skills.backend },
+  { title: 'Mobile apps', list: skills.mobile },
+  { title: 'AI and automation', list: skills.tools.filter((s) => AI.includes(s.name)) },
+  { title: 'Tools and hosting', list: skills.tools.filter((s) => !AI.includes(s.name)) },
+].map(({ title, list }) => ({
+  title,
+  list: list
+    .map((s) => ({ ...s, to: projects.filter((p) => uses(p.techStack, s.name)).map((p) => p.id) }))
+    .sort((a, b) => b.to.length - a.to.length),
+}));
+/** Skills that fly somewhere, in the order they are listed; the others have no project on the map */
+const FLYING = GROUPS.flatMap((g) => g.list).filter((s) => s.to.length);
 
 const spot = (x: number, y: number) => ({ '--x': x.toFixed(1), '--y': y.toFixed(1) }) as CSSProperties;
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
@@ -45,7 +55,7 @@ function SkillIcon({ name }: { name: string }) {
  */
 export function SkillRoutes() {
   const reduce = useReducedMotion();
-  const compact = useMedia('(max-width: 1099px)');
+  const compact = useMedia('(max-width: 1199px)');
   const map = compact ? TALL : WIDE;
   const ref = useRef<HTMLDivElement>(null);
   const sky = useRef<HTMLDivElement>(null);
@@ -177,26 +187,27 @@ export function SkillRoutes() {
               </p>
             </div>
           </div>
-          <div className="routes-list" role="group" aria-label="Skills with routes">
-            {FLYING.map((s, i) => (
-              <button key={s.name} type="button" aria-pressed={i === active} onClick={() => pick(i)} onPointerMove={(e) => i !== active && !compact && movedByHand(e) && setActive(i)}>
-                <SkillIcon name={s.name} />
-                <span>{s.name}</span>
-                <b aria-hidden="true">{s.to.length}</b>
-              </button>
-            ))}
-          </div>
-          <div className="routes-parked">
-            <h4>Also in the hangar</h4>
-            <ul>
-              {PARKED.map((s) => (
-                <li key={s.name} title={proficiency(s.level)}>
-                  <SkillIcon name={s.name} />
-                  {s.name}
-                </li>
-              ))}
-            </ul>
-          </div>
+          {GROUPS.map((g) => (
+            <div key={g.title} className="routes-group" role="group" aria-label={g.title}>
+              <h4 data-on={g.list.includes(skill) || undefined}>{g.title}</h4>
+              <div className="routes-list">
+                {g.list.map((s) => {
+                  const i = FLYING.indexOf(s);
+                  return i < 0 ? (
+                    <span key={s.name} className="routes-parked" title={proficiency(s.level)}>
+                      <SkillIcon name={s.name} />
+                      {s.name}
+                    </span>
+                  ) : (
+                    <button key={s.name} type="button" aria-pressed={i === active} onClick={() => pick(i)} onPointerMove={(e) => i !== active && !compact && movedByHand(e) && setActive(i)}>
+                      <SkillIcon name={s.name} />
+                      {s.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </div>
