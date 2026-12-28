@@ -113,32 +113,14 @@ app.post('/api/contact', async (req, res) => {
   }
 
   try {
+    // The same email as in production, so what you see here is what arrives there
+    const { buildContactEmail } = await import('../api/_emailTemplate.js');
     const mailOptions = {
-      from: process.env.EMAIL_USER,
-      to: process.env.RECIPIENT_EMAIL || 'www.naayaab2004@gmail.com',
-      subject: subject || `${name} - Contact`,
-      text: `
-Name: ${name}
-Email: ${email}
-Subject: ${subject}
-
-Message:
-${message}
-      `,
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <h3>${name}</h3>
-          <p><strong>Email:</strong> ${email}</p>
-          <p><strong>Subject:</strong> ${subject}</p>
-          <p><strong>Message:</strong></p>
-          <div style="background: #f5f5f5; padding: 15px; border-radius: 5px; white-space: pre-line;">${message}</div>
-          <hr />
-          <p><strong>Server:</strong> EMAIL_USER=${process.env.EMAIL_USER}</p>
-          <p><strong>Pass set:</strong> ${!!process.env.EMAIL_PASS ? 'Yes' : 'No'}</p>
-          <p><strong>Recipient:</strong> ${RECIPIENT_EMAIL}</p>
-        </div>
-      `
-
+      from: { name: `${name.trim().slice(0, 60)} via portfolio`, address: EMAIL_USER || 'portfolio@example.com' },
+      to: RECIPIENT_EMAIL,
+      replyTo: { name: name.trim(), address: email.trim() },
+      subject: `New message: ${subject.trim()}`,
+      ...buildContactEmail({ name, email, subject, message }),
     };
 
     const info = await transporter.sendMail(mailOptions);

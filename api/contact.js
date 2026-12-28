@@ -72,7 +72,8 @@ export default async function handler(req, res) {
   try {
     const { html, text } = buildContactEmail({ name, email, subject, message });
     await transporter.sendMail({
-      from: `"Portfolio Contact" <${user}>`,
+      // The inbox then shows who wrote, not the same name every time
+      from: { name: `${name.trim().slice(0, 60)} via portfolio`, address: user },
       to: process.env.RECIPIENT_EMAIL || user,
       replyTo: { name: name.trim(), address: email.trim() },
       subject: `New message: ${subject.trim()}`,
