@@ -18,6 +18,7 @@ app.use(express.json());
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 5, // limit each IP to 5 requests per windowMs
+  skip: (req) => req.method === 'GET',
   message: 'Too many requests from this IP, please try again later.'
 });
 app.use('/api/contact', limiter);
@@ -96,6 +97,9 @@ let transporterReady = false;
     transporterReady = false;
   }
 })();
+
+// In production this gets the mail connection ready while somebody types; here it is always open
+app.get('/api/contact', (_req, res) => res.status(204).end());
 
 // Contact form endpoint
 app.post('/api/contact', async (req, res) => {

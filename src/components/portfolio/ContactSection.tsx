@@ -41,6 +41,8 @@ export function ContactSection() {
             <h3 className="mb-6 text-2xl md:text-3xl">Send a message</h3>
             <FuturisticContactForm
               onDraft={(d) => {
+                // The form empties itself after sending, but the stub keeps what it says
+                if (sent && !d.name && !d.subject) return;
                 setDraft(d);
                 if (d.name || d.subject) setSent(false);
               }}
@@ -72,7 +74,7 @@ export function ContactSection() {
               ].map(([label, value, empty]) => (
                 <div key={label}>
                   <dt className="text-sm text-muted-foreground">{label}</dt>
-                  <dd className={`truncate text-2xl font-extrabold ${value ? 'text-primary' : 'text-muted-foreground/45'}`}>{sent && !value ? 'On its way' : value || empty}</dd>
+                  <dd className={`truncate text-2xl font-extrabold ${value ? 'text-primary' : 'text-muted-foreground/45'}`}>{value || empty}</dd>
                 </div>
               ))}
             </dl>

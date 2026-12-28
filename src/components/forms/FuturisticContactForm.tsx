@@ -3,14 +3,14 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AlertCircle, CheckCircle2, Loader2, Mail, RotateCcw, Send, User, MessageSquare } from 'lucide-react';
+import { AlertCircle, Loader2, Mail, RotateCcw, Send, User, MessageSquare } from 'lucide-react';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { developerInfo } from '@/data/developer';
 import { cn } from '@/lib/utils';
-import { MailFlight, planFlight, type Flight } from './MailFlight';
+import { PaperFlight, type Letter, type Outcome } from './PaperFlight';
 
 const MESSAGE_MAX = 1000;
 
@@ -36,11 +36,12 @@ const inquiryTypes = [
   { label: 'Just saying hi', subject: 'Hello!' },
 ];
 
-/** delivering = sent; the message is flying to the mail box before the success panel shows */
-type Status = 'idle' | 'submitting' | 'delivering' | 'success' | 'error';
+type Status = 'idle' | 'sending' | 'success' | 'error';
 
-/** How long the mail box glows after the message lands, before the success panel appears */
-const LANDING_MS = 650;
+/** After this long without an answer, something is wrong */
+const PATIENCE_MS = 20000;
+/** How often the server is asked to have its mail connection ready while somebody is typing */
+const WARM_EVERY_MS = 40000;
 
 const inputClass =
   'h-12 rounded-xl border-border/80 bg-background/60 pl-10 text-[15px] transition-colors placeholder:text-muted-foreground/50 hover:border-primary/40 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:ring-offset-0 aria-[invalid=true]:border-destructive/70';
@@ -65,8 +66,12 @@ export function FuturisticContactForm({ onDraft, onSent }: ContactFormProps) {
   const [errorMessage, setErrorMessage] = useState('');
   const [sentTo, setSentTo] = useState('');
   const [activeType, setActiveType] = useState<string | null>(null);
-  const [flight, setFlight] = useState<Flight | null>(null);
-  const submitRef = useRef<HTMLButtonElement>(null);
+  const [sentAt, setSentAt] = useState('');
+  const [flight, setFlight] = useState<{ letter: Letter; over: HTMLElement } | null>(null);
+  const [outcome, setOutcome] = useState<Outcome>('pending');
+  const formRef = useRef<HTMLFormElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const warmedAt = useRef(-WARM_EVERY_MS);
 
   const form = useForm<ContactFormValues>({
     resolver: zodResolver(contactFormSchema),
@@ -89,39 +94,65 @@ export function FuturisticContactForm({ onDraft, onSent }: ContactFormProps) {
     if (isPrefilled) form.setValue('subject', type.subject, { shouldValidate: true });
   };
 
-  const onSubmit = async (data: ContactFormValues) => {
-    setStatus('submitting');
-    setErrorMessage('');
+  // Connecting to the mail server takes longest, so that is done while the visitor is still writing
+  const warmUp = () => {
+    if (performance.now() - warmedAt.current < WARM_EVERY_MS) return;
+    warmedAt.current = performance.now();
+    fetch('/api/contact').catch(() => undefined);
+  };
 
+  const finish = (result: Outcome) => {
+    if (result === 'failed') {
+      setStatus('error');
+      return;
+    }
+    setActiveType(null);
+    form.reset();
+    onSent?.();
+    setStatus('success');
+    // The stamp is much shorter than the form, so on a phone it could end up above the screen
+    window.setTimeout(() => {
+      const panel = panelRef.current;
+      if (panel && panel.getBoundingClientRect().top < 90) panel.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, 320);
+  };
+
+  const onSubmit = async (data: ContactFormValues) => {
+    if (status === 'sending') return;
+    setStatus('sending');
+    setErrorMessage('');
+    setOutcome('pending');
+    // The message takes off right away; it only lands once the server has it
+    const flies = !window.matchMedia('(prefers-reduced-motion: reduce)').matches && formRef.current;
+    if (flies) {
+      (document.activeElement as HTMLElement | null)?.blur();
+      setFlight({ letter: { name: data.name, subject: data.subject, message: data.message }, over: formRef.current! });
+    }
+
+    let result: Outcome = 'failed';
+    const patience = new AbortController();
+    const timer = window.setTimeout(() => patience.abort(), PATIENCE_MS);
     try {
       const response = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
+        signal: patience.signal,
       });
-      const result = await response.json().catch(() => ({}));
-
+      const answer = await response.json().catch(() => ({}));
       if (response.ok) {
+        result = 'sent';
         setSentTo(data.email);
-        setActiveType(null);
-        form.reset();
-        onSent?.();
-        // Fly the message into the mail box first; straight to the success panel if that isn't possible
-        const plan = planFlight(submitRef.current);
-        if (plan) {
-          setFlight(plan);
-          setStatus('delivering');
-        } else {
-          setStatus('success');
-        }
+        setSentAt(new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
       } else {
-        setErrorMessage(result.message || `Server error (${response.status}). Please try again later.`);
-        setStatus('error');
+        setErrorMessage(answer.message || `Server error (${response.status}). Please try again later.`);
       }
     } catch {
-      setErrorMessage('Network error. Please check your connection and try again.');
-      setStatus('error');
+      setErrorMessage(patience.signal.aborted ? 'The server took too long to answer, so your message may not have arrived.' : 'Network error. Please check your connection and try again.');
     }
+    window.clearTimeout(timer);
+    setOutcome(result);
+    if (!flies) finish(result);
   };
 
   // Ctrl/Cmd + Enter sends from anywhere in the form
@@ -132,29 +163,29 @@ export function FuturisticContactForm({ onDraft, onSent }: ContactFormProps) {
     }
   };
 
-  // The message reached the mail box: make it glow, then show the success panel
-  const onArrive = () => {
-    const target = flight?.target;
+  // The plane has landed: the mail box glows, and the stamp comes down
+  const onLanded = () => {
     setFlight(null);
+    const target = outcome === 'sent' && document.querySelector<HTMLElement>('[data-mail-target]');
     if (target) {
       target.classList.remove('mail-receive');
       void target.offsetWidth; // restart the animation if it ran before
       target.classList.add('mail-receive');
       window.setTimeout(() => target.classList.remove('mail-receive'), 1100);
     }
-    window.setTimeout(() => setStatus('success'), LANDING_MS);
+    finish(outcome);
   };
 
-  const isSubmitting = status === 'submitting';
-  const isDelivering = status === 'delivering';
+  const isSending = status === 'sending';
 
   return (
     <>
-    {flight && <MailFlight flight={flight} onArrive={onArrive} />}
+    {flight && <PaperFlight letter={flight.letter} over={flight.over} outcome={outcome} onDone={onLanded} />}
     <AnimatePresence mode="wait" initial={false}>
       {status === 'success' ? (
         <motion.div
           key="success"
+          ref={panelRef}
           initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.96 }}
@@ -164,13 +195,15 @@ export function FuturisticContactForm({ onDraft, onSent }: ContactFormProps) {
           aria-live="polite"
         >
           <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 16, delay: 0.1 }}
-            className="relative mb-6 flex size-20 items-center justify-center rounded-full border border-emerald-400/40 bg-emerald-400/10"
+            initial={{ scale: 2.6, rotate: 14, opacity: 0 }}
+            animate={{ scale: 1, rotate: -11, opacity: 1 }}
+            transition={{ duration: 0.26, delay: 0.12, ease: [0.5, 0, 0.9, 0.4] }}
+            className="mb-7 grid size-36 place-items-center rounded-full border-4 border-primary p-1.5 text-primary"
           >
-            <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400/10 [animation-iteration-count:2]" />
-            <CheckCircle2 className="size-10 text-emerald-400" />
+            <span className="flex size-full flex-col items-center justify-center rounded-full border-2 border-dashed border-primary">
+              <span className="text-3xl font-extrabold leading-none [font-stretch:120%]">Sent</span>
+              <span className="mt-1.5 text-xs font-bold tabular-nums">{sentAt}</span>
+            </span>
           </motion.div>
           <h4 className="text-2xl font-bold tracking-tight">Message sent!</h4>
           <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
@@ -191,7 +224,17 @@ export function FuturisticContactForm({ onDraft, onSent }: ContactFormProps) {
           transition={{ duration: 0.25 }}
         >
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} onKeyDown={handleKeyDown} className="relative space-y-5" noValidate>
+            <form
+              ref={formRef}
+              onSubmit={form.handleSubmit(onSubmit)}
+              onKeyDown={handleKeyDown}
+              onFocus={warmUp}
+              onInput={warmUp}
+              aria-busy={isSending}
+              // While the letter is in the air, the form it was written on steps back
+              className={cn('relative space-y-5 transition-opacity duration-300', flight && 'pointer-events-none opacity-15')}
+              noValidate
+            >
               {/* Inquiry type */}
               <motion.div {...fieldMotion} transition={{ delay: 0.05 }} className="space-y-2.5">
                 <p id="inquiry-label" className="text-sm font-medium">
@@ -365,24 +408,12 @@ export function FuturisticContactForm({ onDraft, onSent }: ContactFormProps) {
 
               <motion.div {...fieldMotion} transition={{ delay: 0.3 }} className="space-y-3 pt-1">
                 <Button
-                  ref={submitRef}
                   type="submit"
-                  disabled={isSubmitting || isDelivering}
+                  disabled={isSending}
                   className="group relative h-12 w-full cursor-pointer overflow-hidden rounded-xl bg-primary text-[15px] font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-shadow hover:shadow-primary/40 disabled:opacity-80"
                 >
                   <AnimatePresence mode="wait" initial={false}>
-                    {isDelivering ? (
-                      <motion.span
-                        key="sent"
-                        initial={{ opacity: 0, y: 8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -8 }}
-                        className="flex items-center"
-                      >
-                        <CheckCircle2 className="mr-2 size-4" />
-                        Sent, delivering…
-                      </motion.span>
-                    ) : isSubmitting ? (
+                    {isSending ? (
                       <motion.span
                         key="sending"
                         initial={{ opacity: 0, y: 8 }}
@@ -419,6 +450,7 @@ export function FuturisticContactForm({ onDraft, onSent }: ContactFormProps) {
         </motion.div>
       )}
     </AnimatePresence>
+    <p className="sr-only" role="status">{isSending ? 'Sending your message' : ''}</p>
     </>
   );
 }

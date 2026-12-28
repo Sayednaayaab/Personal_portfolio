@@ -1,7 +1,7 @@
-import nodemailer from 'nodemailer';
 import { buildContactEmail } from './_emailTemplate.js';
+import { sendMail, warmUp } from './_mailer.js';
 
-// Vercel serverless function: POST /api/contact
+// Vercel serverless function: POST /api/contact sends a message; GET gets the mail connection ready for one
 // Required environment variables (set in Vercel → Project → Settings → Environment Variables):
 //   EMAIL_USER       Gmail address used to send
 //   EMAIL_PASS       Gmail App Password (16 chars, spaces are stripped)
@@ -14,11 +14,12 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_REQUESTS = 5;
 const hits = new Map();
+const warmHits = new Map();
 
-function isRateLimited(ip) {
+function isRateLimited(ip, hits, max) {
   const now = Date.now();
   const recent = (hits.get(ip) || []).filter((t) => now - t < WINDOW_MS);
-  if (recent.length >= MAX_REQUESTS) return true;
+  if (recent.length >= max) return true;
   recent.push(now);
   hits.set(ip, recent);
   return false;
@@ -34,13 +35,25 @@ function validate({ name, email, subject, message }) {
 }
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
+  if (req.method !== 'POST' && req.method !== 'GET') {
+    res.setHeader('Allow', 'GET, POST');
     return res.status(405).json({ message: 'Method not allowed' });
   }
 
   const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
-  if (isRateLimited(ip)) {
+  const user = process.env.EMAIL_USER?.trim();
+  const pass = process.env.EMAIL_PASS?.replace(/\s+/g, '');
+
+  if (req.method === 'GET') {
+    res.setHeader('Cache-Control', 'no-store');
+    if (user && pass && !isRateLimited(ip, warmHits, 40)) {
+      // If this fails, sending tries again and reports it
+      await warmUp({ user, pass }).catch((error) => console.warn('Mail connection not ready:', error.message));
+    }
+    return res.status(204).end();
+  }
+
+  if (isRateLimited(ip, hits, MAX_REQUESTS)) {
     return res.status(429).json({ message: 'Too many requests, please try again later.' });
   }
 
@@ -56,22 +69,16 @@ export default async function handler(req, res) {
     return res.status(400).json({ message: errors[0], errors });
   }
 
-  const user = process.env.EMAIL_USER?.trim();
-  const pass = process.env.EMAIL_PASS?.replace(/\s+/g, '');
   if (!user || !pass) {
     console.error('EMAIL_USER / EMAIL_PASS environment variables are not set');
     return res.status(500).json({ message: 'Email service is not configured.' });
   }
 
   const { name, email, subject, message } = body;
-  const transporter = nodemailer.createTransport({
-    service: 'gmail',
-    auth: { user, pass },
-  });
 
   try {
     const { html, text } = buildContactEmail({ name, email, subject, message });
-    await transporter.sendMail({
+    await sendMail({ user, pass }, {
       // The inbox then shows who wrote, not the same name every time
       from: { name: `${name.trim().slice(0, 60)} via portfolio`, address: user },
       to: process.env.RECIPIENT_EMAIL || user,
