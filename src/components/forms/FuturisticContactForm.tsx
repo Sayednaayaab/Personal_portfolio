@@ -27,6 +27,24 @@ const contactFormSchema = z.object({
   website: z.string().max(0).optional(),
 });
 
+/** Reads the answer line by line; each line says how far the mail server is */
+async function* readStates(response: Response): AsyncGenerator<string> {
+  const reader = response.body?.getReader();
+  if (!reader) return;
+  const decoder = new TextDecoder();
+  let rest = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    rest += decoder.decode(value, { stream: !done });
+    const lines = rest.split('\n');
+    rest = done ? '' : lines.pop()!;
+    for (const line of lines) {
+      if (line.trim()) yield JSON.parse(line).state ?? 'sent';
+    }
+    if (done) return;
+  }
+}
+
 type ContactFormValues = z.infer<typeof contactFormSchema>;
 
 const inquiryTypes = [
@@ -72,6 +90,7 @@ export function FuturisticContactForm({ onDraft, onSent }: ContactFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const warmedAt = useRef(-WARM_EVERY_MS);
+  const inAir = useRef(false);
 
   const form = useForm<ContactFormValues>({
     resolver: zodResolver(contactFormSchema),
@@ -107,7 +126,7 @@ export function FuturisticContactForm({ onDraft, onSent }: ContactFormProps) {
       return;
     }
     setActiveType(null);
-    form.reset();
+    form.reset({ name: '', email: '', subject: '', message: '', website: '' });
     onSent?.();
     setStatus('success');
     // The stamp is much shorter than the form, so on a phone it could end up above the screen
@@ -124,12 +143,14 @@ export function FuturisticContactForm({ onDraft, onSent }: ContactFormProps) {
     setOutcome('pending');
     // The message takes off right away; it only lands once the server has it
     const flies = !window.matchMedia('(prefers-reduced-motion: reduce)').matches && formRef.current;
+    inAir.current = !!flies;
     if (flies) {
       (document.activeElement as HTMLElement | null)?.blur();
       setFlight({ letter: { name: data.name, subject: data.subject, message: data.message }, over: formRef.current! });
     }
 
     let result: Outcome = 'failed';
+    let states: AsyncGenerator<string> | null = null;
     const patience = new AbortController();
     const timer = window.setTimeout(() => patience.abort(), PATIENCE_MS);
     try {
@@ -139,12 +160,16 @@ export function FuturisticContactForm({ onDraft, onSent }: ContactFormProps) {
         body: JSON.stringify(data),
         signal: patience.signal,
       });
-      const answer = await response.json().catch(() => ({}));
       if (response.ok) {
+        // "accepted" is enough to land: the mail server has the message and is only looking through it
+        states = readStates(response);
+        const first = await states.next();
+        if (first.value === 'failed') throw new Error('The mail server refused the message');
         result = 'sent';
         setSentTo(data.email);
         setSentAt(new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
       } else {
+        const answer = await response.json().catch(() => ({}));
         setErrorMessage(answer.message || `Server error (${response.status}). Please try again later.`);
       }
     } catch {
@@ -153,6 +178,22 @@ export function FuturisticContactForm({ onDraft, onSent }: ContactFormProps) {
     window.clearTimeout(timer);
     setOutcome(result);
     if (!flies) finish(result);
+
+    // Rare, but the mail server can still turn the message down after looking through it: then the letter comes back
+    if (result !== 'sent' || !states) return;
+    try {
+      for await (const state of states) {
+        if (state !== 'failed') continue;
+        setErrorMessage('The mail server turned your message down, so it did not arrive.');
+        setOutcome('failed');
+        if (inAir.current) return;
+        // Unless the visitor is already writing the next one
+        if (!form.formState.isDirty) form.reset(data);
+        setStatus('error');
+      }
+    } catch {
+      // The connection was cut after the message had been handed over
+    }
   };
 
   // Ctrl/Cmd + Enter sends from anywhere in the form
@@ -165,6 +206,7 @@ export function FuturisticContactForm({ onDraft, onSent }: ContactFormProps) {
 
   // The plane has landed: the mail box glows, and the stamp comes down
   const onLanded = () => {
+    inAir.current = false;
     setFlight(null);
     const target = outcome === 'sent' && document.querySelector<HTMLElement>('[data-mail-target]');
     if (target) {

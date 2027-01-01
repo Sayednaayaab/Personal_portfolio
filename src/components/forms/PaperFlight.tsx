@@ -17,6 +17,9 @@ interface PaperFlightProps {
   onDone: () => void;
 }
 
+/** From the server's answer to the mail box, however the plane was flying at that moment */
+const LAND_S = 0.8;
+
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const smooth = (a: number, b: number, v: number) => {
   const t = clamp((v - a) / (b - a), 0, 1);
@@ -91,14 +94,15 @@ export function PaperFlight({ letter, over, outcome, onDone }: PaperFlightProps)
     const flat = Math.min(m0.h * 0.86, m0.w * 1.1, 560) / SHEET_H;
     const small = (window.innerWidth < 640 ? 104 : 142) / SHEET_H;
     const pose: Pose = { x: m0.x, y: m0.y, scale: flat, heading: Math.PI / 2, roll: 0, tilt: 0, steps: [0, 0, 0], alpha: 0 };
-    let [raf, last, t, air, leaving, home, round] = [0, performance.now(), 0, 0, 0, 0, Math.PI * 0.35];
+    let [raf, last, t, air, home, round] = [0, performance.now(), 0, 0, 0, Math.PI * 0.35];
+    let way: { to: Outcome; x: number; y: number; cx: number; cy: number; time: number } | null = null;
     let speed = 0;
     let trail: [number, number][] = [];
     let done = false;
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       t += dt;
       const m = middle();
@@ -118,43 +122,52 @@ export function PaperFlight({ letter, over, outcome, onDone }: PaperFlightProps)
         pose.alpha = 1 - smooth(0.98, 1.2, home);
         if (home > 1.2) done = true;
       } else {
-        pose.steps = [smooth(0.2, 0.56, t), smooth(0.48, 0.84, t), smooth(0.8, 1.18, t)];
+        pose.steps = [smooth(0.14, 0.42, t), smooth(0.36, 0.64, t), smooth(0.6, 0.92, t)];
         pose.alpha = smooth(0, 0.16, t);
-        const off = smooth(0.8, 1.5, t);
+        const off = smooth(0.6, 1.15, t);
         pose.scale = flat + (small - flat) * off;
         pose.tilt = -0.5 * off;
-        if (t > 1.02) {
+        if (t > 0.78) {
           air += dt;
-          let goal = { x: 0, y: 0 };
-          let agility = 3.4;
+          let bend = 0;
           if (state === 'pending') {
             // Circles above the form for as long as it takes
             const [rx, ry] = [Math.min(m.w * 0.4, 300), Math.min(m.h * 0.3, 190)];
             const [ax, ay] = [(pose.x - m.x) / rx, (m.y - pose.y) / ry];
             round = Math.atan2(ay, ax) + 0.85;
-            goal = { x: m.x + Math.cos(round) * rx, y: m.y - Math.sin(round) * ry };
+            const goal = { x: m.x + Math.cos(round) * rx, y: m.y - Math.sin(round) * ry };
+            bend = clamp(turnTo(pose.heading, Math.atan2(pose.y - goal.y, goal.x - pose.x)) * 4, -3.4, 3.4);
+            pose.heading += bend * dt;
+            speed += (520 - speed) * (1 - Math.exp(-3.2 * dt));
+            pose.x += Math.cos(pose.heading) * speed * dt;
+            pose.y -= Math.sin(pose.heading) * speed * dt;
           } else {
-            leaving += dt;
-            agility = 3.6 + leaving * 7;
             const b = state === 'sent' ? target?.getBoundingClientRect() : null;
             // If the mail box is scrolled out of view it flies over the edge towards it
-            goal = b ? { x: b.left + b.width / 2, y: clamp(b.top + b.height / 2, -80, window.innerHeight + 80) } : state === 'sent' ? { x: window.innerWidth + 120, y: -80 } : m;
+            const goal = b ? { x: b.left + b.width / 2, y: clamp(b.top + b.height / 2, -80, window.innerHeight + 80) } : state === 'sent' ? { x: window.innerWidth + 120, y: -80 } : m;
+            if (way?.to !== state) {
+              // One curve that starts the way the plane is heading and ends at the goal, so it can never circle there
+              const ahead = clamp(Math.hypot(goal.x - pose.x, goal.y - pose.y) * 0.45, 40, 240);
+              way = { to: state, x: pose.x, y: pose.y, cx: pose.x + Math.cos(pose.heading) * ahead, cy: pose.y - Math.sin(pose.heading) * ahead, time: 0 };
+            }
+            way.time += dt;
+            const k = Math.min(1, way.time / LAND_S);
+            const e = k * (0.55 + 0.45 * k);
+            const before = pose.heading;
+            const [dx, dy] = [(1 - e) * (way.cx - way.x) + e * (goal.x - way.cx), (1 - e) * (way.cy - way.y) + e * (goal.y - way.cy)];
+            pose.x = (1 - e) ** 2 * way.x + 2 * e * (1 - e) * way.cx + e * e * goal.x;
+            pose.y = (1 - e) ** 2 * way.y + 2 * e * (1 - e) * way.cy + e * e * goal.y;
+            if (Math.hypot(dx, dy) > 1) pose.heading += turnTo(pose.heading, Math.atan2(-dy, dx)) * (1 - Math.exp(-22 * dt));
+            bend = clamp(turnTo(before, pose.heading) / Math.max(dt, 0.001), -5, 5);
+            if (state === 'sent') pose.scale *= 1 - 0.66 * smooth(0.55, 1, k);
+            if (k === 1) {
+              if (state === 'failed') home = 0.001;
+              else done = true;
+            }
           }
-          const far = Math.hypot(goal.x - pose.x, goal.y - pose.y);
-          const bend = clamp(turnTo(pose.heading, Math.atan2(pose.y - goal.y, goal.x - pose.x)) * 4, -agility, agility);
-          pose.heading += bend * dt;
-          speed += ((state === 'pending' ? 520 : 760) - speed) * (1 - Math.exp(-3.2 * dt));
-          const step = Math.min(speed * dt, Math.max(far, 1));
-          pose.x += Math.cos(pose.heading) * step;
-          pose.y -= Math.sin(pose.heading) * step;
           // It leans into its turns, and the air is never quite still
           pose.roll += (-bend * 0.2 + Math.sin(t * 5.3) * 0.05 - pose.roll) * (1 - Math.exp(-8 * dt));
-          if (state === 'sent') pose.scale *= clamp(far / 190, 0.34, 1);
           trail.push([pose.x - Math.cos(pose.heading) * pose.scale * 1.3, pose.y + Math.sin(pose.heading) * pose.scale * 1.3]);
-          if (leaving && (far < 26 || leaving > 2.4)) {
-            if (state === 'failed') home = 0.001;
-            else done = true;
-          }
         }
       }
       trail = trail.slice(-54);

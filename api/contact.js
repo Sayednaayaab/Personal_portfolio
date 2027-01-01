@@ -76,6 +76,12 @@ export default async function handler(req, res) {
 
   const { name, email, subject, message } = body;
 
+  // The answer comes in two lines: "accepted" once Gmail takes the message, then "sent" or "failed" when it is done
+  // with it, which can be many seconds later. The visitor does not have to wait for the second one.
+  const began = Date.now();
+  let accepted = false;
+  const tell = (state) => res.write(`${JSON.stringify({ state, ms: Date.now() - began })}\n`);
+
   try {
     const { html, text } = buildContactEmail({ name, email, subject, message });
     await sendMail({ user, pass }, {
@@ -86,10 +92,19 @@ export default async function handler(req, res) {
       subject: `New message: ${subject.trim()}`,
       text,
       html,
+    }, () => {
+      accepted = true;
+      res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no' });
+      tell('accepted');
     });
-    return res.status(200).json({ message: 'Message sent successfully!' });
+    tell('sent');
+    return res.end();
   } catch (error) {
     console.error('Send email error:', error);
+    if (accepted) {
+      tell('failed');
+      return res.end();
+    }
     return res.status(500).json({ message: 'Failed to send email. Please try again later.' });
   }
 }
